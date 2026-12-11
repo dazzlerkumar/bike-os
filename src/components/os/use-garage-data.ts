@@ -11,6 +11,7 @@ import {
   saveFuelLog,
   updateUserProfile,
 } from "@/lib/os/storage";
+import { type SyncResult, syncGarageNow } from "@/lib/os/sync";
 import type {
   Bike,
   BikeStats,
@@ -21,6 +22,8 @@ import type {
 
 export function useGarageData() {
   const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
+  const [lastSync, setLastSync] = useState<SyncResult | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [bikes, setBikes] = useState<Bike[]>([]);
   const [fuelLogs, setFuelLogs] = useState<FuelLog[]>([]);
@@ -41,9 +44,34 @@ export function useGarageData() {
     setLoading(false);
   }, []);
 
-  useEffect(() => {
-    reload();
+  const triggerSync = useCallback(async () => {
+    setSyncing(true);
+    try {
+      const result = await syncGarageNow();
+      setLastSync(result);
+      if (result.status === "synced") {
+        await reload();
+      }
+      return result;
+    } finally {
+      setSyncing(false);
+    }
   }, [reload]);
+
+  useEffect(() => {
+    reload().then(() => {
+      void triggerSync();
+    });
+
+    if (typeof window === "undefined") return;
+    const handleOnline = () => {
+      void triggerSync();
+    };
+    window.addEventListener("online", handleOnline);
+    return () => {
+      window.removeEventListener("online", handleOnline);
+    };
+  }, [reload, triggerSync]);
 
   const activeBike = useMemo(() => {
     if (bikes.length === 0) return null;
@@ -69,10 +97,14 @@ export function useGarageData() {
     return pdiSnapshots.find((s) => s.bikeId === activeBike.id) || null;
   }, [activeBike, pdiSnapshots]);
 
-  const selectActiveBike = useCallback(async (bikeId: string) => {
-    const updated = await updateUserProfile({ activeBikeId: bikeId });
-    setProfile(updated);
-  }, []);
+  const selectActiveBike = useCallback(
+    async (bikeId: string) => {
+      const updated = await updateUserProfile({ activeBikeId: bikeId });
+      setProfile(updated);
+      void triggerSync();
+    },
+    [triggerSync],
+  );
 
   const upsertFuelLog = useCallback(
     async (
@@ -83,20 +115,24 @@ export function useGarageData() {
     ) => {
       await saveFuelLog(data);
       await reload();
+      void triggerSync();
     },
-    [reload],
+    [reload, triggerSync],
   );
 
   const removeFuelLog = useCallback(
     async (id: string) => {
       await deleteFuelLog(id);
       await reload();
+      void triggerSync();
     },
-    [reload],
+    [reload, triggerSync],
   );
 
   return {
     loading,
+    syncing,
+    lastSync,
     profile,
     bikes,
     fuelLogs,
@@ -106,6 +142,7 @@ export function useGarageData() {
     activeBikeStats,
     activeBikeSnapshot,
     reload,
+    triggerSync,
     selectActiveBike,
     upsertFuelLog,
     removeFuelLog,

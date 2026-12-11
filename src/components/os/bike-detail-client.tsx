@@ -21,7 +21,7 @@ import { useGarageData } from "./use-garage-data";
 
 export function BikeDetailClient({ bikeId }: { bikeId: string }) {
   const router = useRouter();
-  const { profile, bikes, activeBike, selectActiveBike, reload } =
+  const { profile, bikes, activeBike, selectActiveBike, reload, triggerSync } =
     useGarageData();
   const [bike, setBike] = useState<Bike | null>(null);
   const [logs, setLogs] = useState<FuelLog[]>([]);
@@ -176,6 +176,7 @@ export function BikeDetailClient({ bikeId }: { bikeId: string }) {
           });
           setBike(updated);
           await reload();
+          void triggerSync();
           router.push("/garage");
         }}
       />
@@ -206,6 +207,7 @@ export function BikeDetailClient({ bikeId }: { bikeId: string }) {
               onClick={async () => {
                 await deleteBike(bike.id);
                 await reload();
+                void triggerSync();
                 router.push("/garage");
               }}
               className="bg-racing-red text-white hover:bg-racing-red/90"

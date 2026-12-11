@@ -2,7 +2,8 @@
 
 import { Download, Fuel, Plus, TrendingUp } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { buildFuelCsv, triggerFileDownload } from "@/lib/os/export";
 import { formatCurrency } from "@/lib/os/storage";
@@ -24,8 +25,16 @@ export function FuelLogbookClient() {
     removeFuelLog,
   } = useGarageData();
 
+  const searchParams = useSearchParams();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editingLog, setEditingLog] = useState<FuelLog | null>(null);
+
+  useEffect(() => {
+    if (searchParams.get("action") === "add" && activeBike && !loading) {
+      setEditingLog(null);
+      setSheetOpen(true);
+    }
+  }, [searchParams, activeBike, loading]);
 
   if (loading) {
     return (

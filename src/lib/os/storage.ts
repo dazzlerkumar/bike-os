@@ -31,14 +31,44 @@ function hasIndexedDb(): boolean {
   return typeof window !== "undefined" && typeof indexedDB !== "undefined";
 }
 
-function createId(prefix: string): string {
+function generateUuid(): string {
   if (
     typeof crypto !== "undefined" &&
     typeof crypto.randomUUID === "function"
   ) {
     return crypto.randomUUID();
   }
-  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+  const bytes = new Uint8Array(16);
+  if (
+    typeof crypto !== "undefined" &&
+    typeof crypto.getRandomValues === "function"
+  ) {
+    crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < 16; i += 1) {
+      bytes[i] = Math.floor(Math.random() * 256);
+    }
+  }
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0"));
+  return `${hex.slice(0, 4).join("")}-${hex.slice(4, 6).join("")}-${hex.slice(6, 8).join("")}-${hex.slice(8, 10).join("")}-${hex.slice(10, 16).join("")}`;
+}
+
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function createId(_prefix: string): string {
+  return generateUuid();
+}
+
+function normalizeUuid(id: string, remap: Map<string, string>): string {
+  if (UUID_REGEX.test(id)) return id;
+  const existing = remap.get(id);
+  if (existing) return existing;
+  const fresh = generateUuid();
+  remap.set(id, fresh);
+  return fresh;
 }
 
 function readFallback(): FallbackStore {
@@ -467,6 +497,255 @@ export async function removeSyncOutboxItem(id: string): Promise<void> {
     delete fb.outbox[id];
     writeFallback(fb);
   }
+}
+
+export async function updateSyncOutboxItem(
+  item: SyncOutboxItem,
+): Promise<void> {
+  try {
+    await idbPut(STORE_OUTBOX, item);
+  } catch {
+    const fb = readFallback();
+    fb.outbox[item.id] = item;
+    writeFallback(fb);
+  }
+}
+
+async function getRawAll<T>(
+  storeName: string,
+  fallbackSelector: (fb: FallbackStore) => Record<string, T>,
+): Promise<T[]> {
+  try {
+    return await idbGetAll<T>(storeName);
+  } catch {
+    return Object.values(fallbackSelector(readFallback()));
+  }
+}
+
+async function putRaw<T>(
+  storeName: string,
+  item: T,
+  fallbackWriter: (fb: FallbackStore) => void,
+): Promise<void> {
+  try {
+    await idbPut(storeName, item);
+  } catch {
+    const fb = readFallback();
+    fallbackWriter(fb);
+    writeFallback(fb);
+  }
+}
+
+export async function claimGuestWorkspaceForCloudUser(
+  cloudUserId: string,
+  cloudEmail?: string,
+  cloudDisplayName?: string,
+): Promise<UserProfile> {
+  const current = await ensureGuestProfile();
+  const idRemap = new Map<string, string>();
+  const now = Date.now();
+
+  const allBikes = await getRawAll<Bike>(STORE_BIKES, (fb) => fb.bikes);
+  const allLogs = await getRawAll<FuelLog>(
+    STORE_FUEL_LOGS,
+    (fb) => fb.fuelLogs,
+  );
+  const allSnaps = await getRawAll<PdiSnapshot>(
+    STORE_PDI_SNAPSHOTS,
+    (fb) => fb.pdiSnapshots,
+  );
+
+  for (const bike of allBikes) {
+    const nextBikeId = normalizeUuid(bike.id, idRemap);
+    const updatedBike: Bike = {
+      ...bike,
+      id: nextBikeId,
+      userId: cloudUserId,
+    };
+    if (nextBikeId !== bike.id) {
+      try {
+        await idbDelete(STORE_BIKES, bike.id);
+      } catch {
+        const fb = readFallback();
+        delete fb.bikes[bike.id];
+        writeFallback(fb);
+      }
+    }
+    await putRaw(STORE_BIKES, updatedBike, (fb) => {
+      fb.bikes[updatedBike.id] = updatedBike;
+    });
+    await enqueueOutbox(
+      "bike",
+      updatedBike.id,
+      updatedBike.deletedAt ? "delete" : "upsert",
+      updatedBike,
+    );
+  }
+
+  for (const log of allLogs) {
+    const nextLogId = normalizeUuid(log.id, idRemap);
+    const nextBikeId = normalizeUuid(log.bikeId, idRemap);
+    const updatedLog: FuelLog = {
+      ...log,
+      id: nextLogId,
+      bikeId: nextBikeId,
+      userId: cloudUserId,
+    };
+    if (nextLogId !== log.id) {
+      try {
+        await idbDelete(STORE_FUEL_LOGS, log.id);
+      } catch {
+        const fb = readFallback();
+        delete fb.fuelLogs[log.id];
+        writeFallback(fb);
+      }
+    }
+    await putRaw(STORE_FUEL_LOGS, updatedLog, (fb) => {
+      fb.fuelLogs[updatedLog.id] = updatedLog;
+    });
+    await enqueueOutbox(
+      "fuel_log",
+      updatedLog.id,
+      updatedLog.deletedAt ? "delete" : "upsert",
+      updatedLog,
+    );
+  }
+
+  for (const snap of allSnaps) {
+    const nextSnapId = normalizeUuid(snap.id, idRemap);
+    const nextBikeId = normalizeUuid(snap.bikeId, idRemap);
+    const updatedSnap: PdiSnapshot = {
+      ...snap,
+      id: nextSnapId,
+      bikeId: nextBikeId,
+      userId: cloudUserId,
+    };
+    if (nextSnapId !== snap.id) {
+      try {
+        await idbDelete(STORE_PDI_SNAPSHOTS, snap.id);
+      } catch {
+        const fb = readFallback();
+        delete fb.pdiSnapshots[snap.id];
+        writeFallback(fb);
+      }
+    }
+    await putRaw(STORE_PDI_SNAPSHOTS, updatedSnap, (fb) => {
+      fb.pdiSnapshots[updatedSnap.id] = updatedSnap;
+    });
+    await enqueueOutbox("pdi_snapshot", updatedSnap.id, "upsert", updatedSnap);
+  }
+
+  const nextActiveBikeId = current.activeBikeId
+    ? normalizeUuid(current.activeBikeId, idRemap)
+    : undefined;
+
+  const syncedProfile: UserProfile = {
+    ...current,
+    id: cloudUserId,
+    email: cloudEmail || current.email,
+    displayName:
+      current.displayName === "Rider" && cloudDisplayName
+        ? cloudDisplayName
+        : current.displayName,
+    activeBikeId: nextActiveBikeId,
+    accountMode: "synced",
+    updatedAt: now,
+  };
+
+  if (current.id !== cloudUserId) {
+    try {
+      await idbDelete(STORE_PROFILE, current.id);
+    } catch {
+      // ignore
+    }
+  }
+  await putRaw(STORE_PROFILE, syncedProfile, (fb) => {
+    fb.profile = syncedProfile;
+  });
+  await enqueueOutbox("profile", syncedProfile.id, "upsert", syncedProfile);
+
+  return syncedProfile;
+}
+
+export async function mergeCloudRecords(params: {
+  remoteProfile?: UserProfile | null;
+  remoteBikes: Bike[];
+  remoteFuelLogs: FuelLog[];
+  remoteSnapshots: PdiSnapshot[];
+  syncedAtMs: number;
+}): Promise<void> {
+  const localProfile = await ensureGuestProfile();
+  const localBikes = await getRawAll<Bike>(STORE_BIKES, (fb) => fb.bikes);
+  const localLogs = await getRawAll<FuelLog>(
+    STORE_FUEL_LOGS,
+    (fb) => fb.fuelLogs,
+  );
+  const localSnaps = await getRawAll<PdiSnapshot>(
+    STORE_PDI_SNAPSHOTS,
+    (fb) => fb.pdiSnapshots,
+  );
+
+  const bikeMap = new Map(localBikes.map((b) => [b.id, b]));
+  for (const remote of params.remoteBikes) {
+    const local = bikeMap.get(remote.id);
+    if (!local || remote.updatedAt > local.updatedAt) {
+      await putRaw(STORE_BIKES, remote, (fb) => {
+        fb.bikes[remote.id] = remote;
+      });
+    }
+  }
+
+  const logMap = new Map(localLogs.map((l) => [l.id, l]));
+  for (const remote of params.remoteFuelLogs) {
+    const local = logMap.get(remote.id);
+    if (!local || remote.updatedAt > local.updatedAt) {
+      await putRaw(STORE_FUEL_LOGS, remote, (fb) => {
+        fb.fuelLogs[remote.id] = remote;
+      });
+    }
+  }
+
+  const snapMap = new Map(localSnaps.map((s) => [s.id, s]));
+  for (const remote of params.remoteSnapshots) {
+    const local = snapMap.get(remote.id);
+    if (!local || remote.updatedAt > local.updatedAt) {
+      await putRaw(STORE_PDI_SNAPSHOTS, remote, (fb) => {
+        fb.pdiSnapshots[remote.id] = remote;
+      });
+    }
+  }
+
+  const mergedProfile: UserProfile =
+    params.remoteProfile &&
+    params.remoteProfile.updatedAt > localProfile.updatedAt
+      ? {
+          ...params.remoteProfile,
+          accountMode: "synced",
+          lastSyncedAt: params.syncedAtMs,
+        }
+      : {
+          ...localProfile,
+          accountMode: "synced",
+          lastSyncedAt: params.syncedAtMs,
+        };
+
+  await putRaw(STORE_PROFILE, mergedProfile, (fb) => {
+    fb.profile = mergedProfile;
+  });
+}
+
+export async function switchLocalProfileToGuest(): Promise<UserProfile> {
+  const current = await ensureGuestProfile();
+  const updated: UserProfile = {
+    ...current,
+    accountMode: "guest",
+    email: undefined,
+    updatedAt: Date.now(),
+  };
+  await putRaw(STORE_PROFILE, updated, (fb) => {
+    fb.profile = updated;
+  });
+  return updated;
 }
 
 export function formatCurrency(amount: number, currency = "INR"): string {

@@ -18,7 +18,8 @@ export function NewBikeClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const fromPdiId = searchParams.get("fromPdi");
-  const { profile, bikes, activeBike, selectActiveBike } = useGarageData();
+  const { profile, bikes, activeBike, selectActiveBike, triggerSync } =
+    useGarageData();
 
   const [pdiDraft, setPdiDraft] = useState<PdiBikeDraft | null>(null);
   const [loadingPdi, setLoadingPdi] = useState(Boolean(fromPdiId));
@@ -86,6 +87,7 @@ export function NewBikeClient() {
               });
             }
 
+            void triggerSync();
             router.push("/garage");
           }}
         />

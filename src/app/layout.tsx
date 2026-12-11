@@ -1,8 +1,9 @@
+import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { SiteOdometerLoader } from "@/components/odometer/site-odometer-loader";
+import { SwRegistrar } from "@/components/pwa/sw-registrar";
 import "./globals.css";
-import { Analytics } from "@vercel/analytics/next"
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
@@ -53,6 +54,7 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-dvh flex flex-col">
+        <SwRegistrar />
         <SiteOdometerLoader>{children}</SiteOdometerLoader>
         <Analytics />
       </body>
