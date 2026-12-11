@@ -16,7 +16,7 @@ export function FuelLogbookClient() {
   const {
     loading,
     profile,
-    bikes,
+    allBikes,
     activeBike,
     activeBikeLogs,
     activeBikeStats,
@@ -38,7 +38,7 @@ export function FuelLogbookClient() {
 
   if (loading) {
     return (
-      <CockpitShell profile={profile} bikes={bikes} activeBike={activeBike}>
+      <CockpitShell profile={profile} bikes={allBikes} activeBike={activeBike}>
         <div className="h-44 rounded-2xl border border-border bg-card animate-pulse" />
       </CockpitShell>
     );
@@ -46,7 +46,7 @@ export function FuelLogbookClient() {
 
   if (!activeBike || !activeBikeStats) {
     return (
-      <CockpitShell profile={profile} bikes={bikes} activeBike={null}>
+      <CockpitShell profile={profile} bikes={allBikes} activeBike={null}>
         <div className="rounded-2xl border border-border bg-card p-6 text-center flex flex-col gap-3 items-center">
           <Fuel className="size-6 text-racing-red" />
           <h1 className="text-lg font-bold text-foreground">
@@ -73,6 +73,7 @@ export function FuelLogbookClient() {
     activeBikeStats.mileageSegments.map((s) => [s.logId, s]),
   );
   const lastPrice = activeBikeLogs[0]?.pricePerLitre;
+  const lastFullOdo = activeBikeLogs.find((l) => l.isFullTank)?.odometerKm;
 
   const handleExportCsv = () => {
     const csv = buildFuelCsv(activeBike, activeBikeLogs);
@@ -85,7 +86,7 @@ export function FuelLogbookClient() {
   return (
     <CockpitShell
       profile={profile}
-      bikes={bikes}
+      bikes={allBikes}
       activeBike={activeBike}
       onSelectBike={selectActiveBike}
       onQuickAddFuel={() => {
@@ -291,6 +292,7 @@ export function FuelLogbookClient() {
         <FuelSheet
           bike={activeBike}
           currentOdometerKm={activeBikeStats.currentOdometerKm}
+          lastFullOdometerKm={lastFullOdo}
           lastPricePerLitre={lastPrice}
           initialLog={editingLog}
           currency={currency}

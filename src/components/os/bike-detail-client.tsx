@@ -14,15 +14,21 @@ import {
   saveBike,
   updateUserProfile,
 } from "@/lib/os/storage";
-import type { Bike, FuelLog, PdiSnapshot } from "@/lib/os/types";
+import type { Bike, BikeStatus, FuelLog, PdiSnapshot } from "@/lib/os/types";
 import { BikeForm } from "./bike-form";
 import { CockpitShell } from "./cockpit-shell";
 import { useGarageData } from "./use-garage-data";
 
 export function BikeDetailClient({ bikeId }: { bikeId: string }) {
   const router = useRouter();
-  const { profile, bikes, activeBike, selectActiveBike, reload, triggerSync } =
-    useGarageData();
+  const {
+    profile,
+    allBikes,
+    activeBike,
+    selectActiveBike,
+    reload,
+    triggerSync,
+  } = useGarageData();
   const [bike, setBike] = useState<Bike | null>(null);
   const [logs, setLogs] = useState<FuelLog[]>([]);
   const [snapshots, setSnapshots] = useState<PdiSnapshot[]>([]);
@@ -49,7 +55,7 @@ export function BikeDetailClient({ bikeId }: { bikeId: string }) {
 
   if (notFound) {
     return (
-      <CockpitShell profile={profile} bikes={bikes} activeBike={activeBike}>
+      <CockpitShell profile={profile} bikes={allBikes} activeBike={activeBike}>
         <div className="rounded-2xl border border-border bg-card p-6 text-center flex flex-col gap-3">
           <h1 className="text-lg font-bold text-foreground">
             Motorcycle not found
@@ -67,7 +73,7 @@ export function BikeDetailClient({ bikeId }: { bikeId: string }) {
 
   if (!bike) {
     return (
-      <CockpitShell profile={profile} bikes={bikes} activeBike={activeBike}>
+      <CockpitShell profile={profile} bikes={allBikes} activeBike={activeBike}>
         <div className="h-48 rounded-2xl border border-border bg-card animate-pulse" />
       </CockpitShell>
     );
@@ -79,7 +85,7 @@ export function BikeDetailClient({ bikeId }: { bikeId: string }) {
   return (
     <CockpitShell
       profile={profile}
-      bikes={bikes}
+      bikes={allBikes}
       activeBike={activeBike}
       onSelectBike={selectActiveBike}
     >
@@ -109,22 +115,67 @@ export function BikeDetailClient({ bikeId }: { bikeId: string }) {
         )}
       </div>
 
-      <div className="rounded-2xl border border-border bg-card p-4 flex items-center justify-between gap-3">
-        <div>
-          <h1 className="text-lg font-black tracking-tight text-foreground">
-            {bike.nickname || `${bike.make} ${bike.model}`}
-          </h1>
-          <p className="text-xs text-muted-foreground">
-            {stats.currentOdometerKm.toLocaleString("en-IN")} km ·{" "}
-            {stats.fillCount} fill-ups · Lifetime{" "}
-            {stats.lifetimeMileageKml ?? "—"} km/L
-          </p>
+      <div className="rounded-2xl border border-border bg-card p-4 flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            {bike.photoDataUrl && (
+              /* biome-ignore lint/performance/noImgElement: compressed base64 bike photo */
+              <img
+                src={bike.photoDataUrl}
+                alt={bike.nickname || bike.model}
+                className="size-12 rounded-xl object-cover border border-border shrink-0"
+              />
+            )}
+            <div className="min-w-0">
+              <h1 className="text-lg font-black tracking-tight text-foreground truncate">
+                {bike.nickname || `${bike.make} ${bike.model}`}
+              </h1>
+              <p className="text-xs text-muted-foreground">
+                {stats.currentOdometerKm.toLocaleString("en-IN")} km ·{" "}
+                {stats.fillCount} fill-ups · Lifetime{" "}
+                {stats.lifetimeMileageKml ?? "—"} km/L
+              </p>
+            </div>
+          </div>
+          {isPrimary && (
+            <span className="rounded-full bg-glacier-blue/20 border border-glacier-blue/40 px-2.5 py-0.5 font-mono text-[10px] font-bold text-sky-950 dark:text-sky-200 shrink-0">
+              ACTIVE
+            </span>
+          )}
         </div>
-        {isPrimary && (
-          <span className="rounded-full bg-glacier-blue/20 border border-glacier-blue/40 px-2.5 py-0.5 font-mono text-[10px] font-bold text-sky-950 dark:text-sky-200">
-            ACTIVE
+
+        <div className="flex items-center justify-between gap-2 border-t border-border/60 pt-2.5">
+          <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+            Garage Status
           </span>
-        )}
+          <div className="flex items-center gap-1.5">
+            {(["active", "sold", "archived"] as BikeStatus[]).map(
+              (statusOption) => (
+                <button
+                  key={statusOption}
+                  type="button"
+                  onClick={async () => {
+                    const updated = await saveBike({
+                      ...bike,
+                      id: bike.id,
+                      status: statusOption,
+                    });
+                    setBike(updated);
+                    await reload();
+                    void triggerSync();
+                  }}
+                  className={`rounded-full px-2.5 py-1 font-mono text-[10px] font-bold uppercase transition-colors ${
+                    bike.status === statusOption
+                      ? "bg-foreground text-background"
+                      : "border border-border bg-background text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {statusOption}
+                </button>
+              ),
+            )}
+          </div>
+        </div>
       </div>
 
       {snapshots.length > 0 && (

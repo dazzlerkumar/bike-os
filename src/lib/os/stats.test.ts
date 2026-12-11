@@ -1,11 +1,21 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  buildDefaultServiceTemplates,
   computeBikeStats,
+  computeDocumentStatus,
+  computeExpenseSummary,
+  computeServiceStatus,
   solveFuelFields,
   validateFuelInput,
 } from "./stats.ts";
-import type { Bike, FuelLog } from "./types.ts";
+import type {
+  Bike,
+  DocumentRecord,
+  Expense,
+  FuelLog,
+  ServiceItem,
+} from "./types.ts";
 
 const baseBike: Bike = {
   id: "bike-1",
@@ -18,7 +28,7 @@ const baseBike: Bike = {
   startOdometerKm: 10,
   status: "active",
   identityIds: {},
-  specs: { tankCapacityL: 13 },
+  specs: { tankCapacityL: 13, driveType: "chain" },
   createdAt: Date.UTC(2026, 9, 1),
   updatedAt: Date.UTC(2026, 9, 1),
 };
@@ -71,7 +81,6 @@ test("computeBikeStats handles partial fills accumulated into next full fill", (
 
   const stats = computeBikeStats(baseBike, logs, Date.UTC(2026, 10, 21));
 
-  // Distance 460 - 100 = 360 km, fuel added after f1 = 3 + 6 = 9 L -> 40 km/L
   assert.equal(stats.currentOdometerKm, 460);
   assert.equal(stats.distanceTrackedKm, 450);
   assert.equal(stats.mileageSegments.length, 1);
@@ -100,7 +109,6 @@ test("computeBikeStats resets accumulation on missedPreviousFill", () => {
 
   const stats = computeBikeStats(baseBike, logs, Date.UTC(2026, 10, 25));
 
-  // f2->f3 segment skipped because missedPreviousFill is true; only f3->f4 (350/10 = 35) counts
   assert.equal(stats.mileageSegments.length, 1);
   assert.equal(stats.lastMileageKml, 35);
 });
@@ -141,12 +149,116 @@ test("solveFuelFields computes third field from two inputs", () => {
   assert.equal(res2.litres, "5.5");
 });
 
-test("validateFuelInput emits non-blocking warnings for anomalies", () => {
-  const warnings = validateFuelInput({
+test("validateFuelInput warns on anomalies and extreme mileage deviation", () => {
+  const warnings1 = validateFuelInput({
     odometerKm: 90,
     previousOdometerKm: 120,
     litres: 16,
     tankCapacityL: 13,
   });
-  assert.equal(warnings.length, 2);
+  assert.equal(warnings1.length, 2);
+
+  const warnings2 = validateFuelInput({
+    odometerKm: 800,
+    previousOdometerKm: 100,
+    lastFullOdometerKm: 100,
+    litres: 5,
+    isFullTank: true,
+    tankCapacityL: 13,
+  });
+  assert.equal(warnings2.length, 1);
+  assert.match(warnings2[0], /140 km\/L/);
+});
+
+test("computeServiceStatus classifies ok, due_soon, and overdue", () => {
+  const item: ServiceItem = {
+    id: "s1",
+    bikeId: "bike-1",
+    userId: "user-1",
+    name: "Chain Clean",
+    intervalKm: 500,
+    intervalDays: 30,
+    lastDoneOdometerKm: 100,
+    lastDoneDate: "2026-10-01",
+    createdAt: 1,
+    updatedAt: 1,
+  };
+
+  const nowOk = Date.UTC(2026, 9, 5);
+  assert.equal(computeServiceStatus(item, 200, nowOk).status, "due_soon");
+
+  const farItem: ServiceItem = { ...item, intervalKm: 5000, intervalDays: 180 };
+  assert.equal(computeServiceStatus(farItem, 200, nowOk).status, "ok");
+  assert.equal(computeServiceStatus(item, 650, nowOk).status, "overdue");
+});
+
+test("computeDocumentStatus classifies valid, expiring_soon, and expired", () => {
+  const doc: DocumentRecord = {
+    id: "d1",
+    bikeId: "bike-1",
+    userId: "user-1",
+    docType: "puc",
+    title: "PUC Certificate",
+    expiryDate: "2026-11-20",
+    createdAt: 1,
+    updatedAt: 1,
+  };
+
+  assert.equal(
+    computeDocumentStatus(doc, Date.UTC(2026, 9, 1)).status,
+    "valid",
+  );
+  assert.equal(
+    computeDocumentStatus(doc, Date.UTC(2026, 10, 5)).status,
+    "expiring_soon",
+  );
+  assert.equal(
+    computeDocumentStatus(doc, Date.UTC(2026, 10, 25)).status,
+    "expired",
+  );
+});
+
+test("computeExpenseSummary totals categories and ownership cost per km", () => {
+  const expenses: Expense[] = [
+    {
+      id: "e1",
+      bikeId: "bike-1",
+      userId: "user-1",
+      spentAt: Date.UTC(2026, 10, 5),
+      category: "fuel",
+      amount: 1000,
+      source: "fuel",
+      createdAt: 1,
+      updatedAt: 1,
+    },
+    {
+      id: "e2",
+      bikeId: "bike-1",
+      userId: "user-1",
+      spentAt: Date.UTC(2026, 10, 10),
+      category: "wash",
+      amount: 200,
+      source: "manual",
+      createdAt: 1,
+      updatedAt: 1,
+    },
+  ];
+
+  const summary = computeExpenseSummary(
+    expenses,
+    baseBike,
+    600,
+    Date.UTC(2026, 10, 20),
+  );
+  assert.equal(summary.totalSpend, 1200);
+  assert.equal(summary.thisMonthSpend, 1200);
+  assert.equal(summary.byCategory.wash, 200);
+  assert.equal(summary.runningCostPerKm, 2);
+});
+
+test("buildDefaultServiceTemplates parses PDI first free service note", () => {
+  const templates = buildDefaultServiceTemplates(baseBike, "1000 km / 60 days");
+  assert.equal(templates[0].intervalKm, 1000);
+  assert.equal(templates[0].intervalDays, 60);
+  assert.ok(templates.some((t) => t.name === "Chain Clean & Lube"));
 });

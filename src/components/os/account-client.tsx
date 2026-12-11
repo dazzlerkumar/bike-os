@@ -35,6 +35,7 @@ export function AccountClient() {
     syncing,
     profile,
     bikes,
+    allBikes,
     fuelLogs,
     activeBike,
     selectActiveBike,
@@ -183,7 +184,7 @@ export function AccountClient() {
 
   if (loading) {
     return (
-      <CockpitShell profile={profile} bikes={bikes} activeBike={activeBike}>
+      <CockpitShell profile={profile} bikes={allBikes} activeBike={activeBike}>
         <div className="h-44 rounded-2xl border border-border bg-card animate-pulse" />
       </CockpitShell>
     );
@@ -192,7 +193,7 @@ export function AccountClient() {
   return (
     <CockpitShell
       profile={profile}
-      bikes={bikes}
+      bikes={allBikes}
       activeBike={activeBike}
       onSelectBike={selectActiveBike}
     >

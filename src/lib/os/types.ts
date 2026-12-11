@@ -9,6 +9,31 @@ export type FuelSystemType = "fuel_injection" | "carburettor";
 export type TyreType = "tubeless" | "tube";
 export type FuelGrade = "regular" | "premium" | "e20";
 
+export type ExpenseCategory =
+  | "fuel"
+  | "service"
+  | "accessories"
+  | "insurance"
+  | "challan"
+  | "parking"
+  | "wash"
+  | "puncture"
+  | "toll"
+  | "other";
+
+export type ExpenseSource = "manual" | "fuel" | "service" | "wishlist";
+
+export type DocumentType =
+  | "insurance"
+  | "puc"
+  | "rc"
+  | "dl"
+  | "warranty"
+  | "other";
+
+export type WishlistPriority = "high" | "medium" | "low";
+export type WishlistStatus = "wishlist" | "ordered" | "bought" | "installed";
+
 export interface UserProfile {
   id: string;
   displayName: string;
@@ -65,6 +90,7 @@ export interface Bike {
   dealerName?: string;
   startOdometerKm: number;
   status: BikeStatus;
+  photoDataUrl?: string;
   identityIds: BikeIdentityIds;
   specs: BikeSpecs;
   sourcePdiId?: string;
@@ -118,7 +144,95 @@ export interface PdiSnapshot {
   updatedAt: number;
 }
 
-export type SyncEntityType = "profile" | "bike" | "fuel_log" | "pdi_snapshot";
+export interface ServiceItem {
+  id: string;
+  bikeId: string;
+  userId: string;
+  name: string;
+  intervalKm?: number;
+  intervalDays?: number;
+  lastDoneOdometerKm?: number;
+  lastDoneDate?: string;
+  createdAt: number;
+  updatedAt: number;
+  deletedAt?: number | null;
+}
+
+export interface ServiceVisit {
+  id: string;
+  bikeId: string;
+  userId: string;
+  visitDate: string;
+  odometerKm: number;
+  workshopName?: string;
+  totalCost: number;
+  notes?: string;
+  itemsDone: string[];
+  billPhotoDataUrl?: string;
+  createdAt: number;
+  updatedAt: number;
+  deletedAt?: number | null;
+}
+
+export interface Expense {
+  id: string;
+  bikeId: string;
+  userId: string;
+  spentAt: number;
+  odometerKm?: number;
+  category: ExpenseCategory;
+  amount: number;
+  note?: string;
+  receiptPhotoDataUrl?: string;
+  source: ExpenseSource;
+  sourceId?: string;
+  createdAt: number;
+  updatedAt: number;
+  deletedAt?: number | null;
+}
+
+export interface DocumentRecord {
+  id: string;
+  bikeId: string;
+  userId: string;
+  docType: DocumentType;
+  title: string;
+  docNumber?: string;
+  expiryDate?: string;
+  attachmentDataUrl?: string;
+  notes?: string;
+  createdAt: number;
+  updatedAt: number;
+  deletedAt?: number | null;
+}
+
+export interface WishlistItem {
+  id: string;
+  bikeId: string;
+  userId: string;
+  name: string;
+  estimatedPrice?: number;
+  actualPrice?: number;
+  link?: string;
+  priority: WishlistPriority;
+  status: WishlistStatus;
+  notes?: string;
+  createdAt: number;
+  updatedAt: number;
+  deletedAt?: number | null;
+}
+
+export type SyncEntityType =
+  | "profile"
+  | "bike"
+  | "fuel_log"
+  | "pdi_snapshot"
+  | "service_item"
+  | "service_visit"
+  | "expense"
+  | "document"
+  | "wishlist_item";
+
 export type SyncOperation = "upsert" | "delete";
 
 export interface SyncOutboxItem {
@@ -173,11 +287,46 @@ export interface BikeStats {
   monthlySpend: MonthlySpendPoint[];
 }
 
+export type ServiceUrgency = "ok" | "due_soon" | "overdue";
+
+export interface ServiceItemStatus {
+  item: ServiceItem;
+  remainingKm: number | null;
+  remainingDays: number | null;
+  status: ServiceUrgency;
+}
+
+export type DocumentUrgency =
+  | "valid"
+  | "expiring_soon"
+  | "expired"
+  | "no_expiry";
+
+export interface DocumentStatus {
+  doc: DocumentRecord;
+  daysLeft: number | null;
+  status: DocumentUrgency;
+}
+
+export interface ExpenseSummary {
+  totalSpend: number;
+  thisMonthSpend: number;
+  thisYearSpend: number;
+  runningCostPerKm: number | null;
+  ownershipCostPerKm: number | null;
+  byCategory: Record<ExpenseCategory, number>;
+}
+
 export interface GarageExportBundle {
-  version: 1;
+  version: 1 | 2;
   exportedAt: number;
   profile: UserProfile;
   bikes: Bike[];
   fuelLogs: FuelLog[];
   pdiSnapshots: PdiSnapshot[];
+  serviceItems?: ServiceItem[];
+  serviceVisits?: ServiceVisit[];
+  expenses?: Expense[];
+  documents?: DocumentRecord[];
+  wishlistItems?: WishlistItem[];
 }

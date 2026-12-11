@@ -1,8 +1,12 @@
-const CACHE_VERSION = "tripmeter-v1";
+const CACHE_VERSION = "tripmeter-v2";
 const APP_SHELL_URLS = [
   "/",
   "/garage",
   "/garage/fuel",
+  "/garage/service",
+  "/garage/expenses",
+  "/garage/docs",
+  "/garage/wishlist",
   "/pdi",
   "/account",
   "/tripmeter-primary.svg",

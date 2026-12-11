@@ -8,7 +8,12 @@ import {
   mapInspectionToBikeDraft,
   type PdiBikeDraft,
 } from "@/lib/os/pdi-bridge";
-import { saveBike, savePdiSnapshot, updateUserProfile } from "@/lib/os/storage";
+import {
+  saveBike,
+  savePdiSnapshot,
+  seedDefaultServiceItems,
+  updateUserProfile,
+} from "@/lib/os/storage";
 import { getInspection } from "@/lib/pdi-storage";
 import { BikeForm } from "./bike-form";
 import { CockpitShell } from "./cockpit-shell";
@@ -18,7 +23,7 @@ export function NewBikeClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const fromPdiId = searchParams.get("fromPdi");
-  const { profile, bikes, activeBike, selectActiveBike, triggerSync } =
+  const { profile, allBikes, activeBike, selectActiveBike, triggerSync } =
     useGarageData();
 
   const [pdiDraft, setPdiDraft] = useState<PdiBikeDraft | null>(null);
@@ -41,7 +46,7 @@ export function NewBikeClient() {
   return (
     <CockpitShell
       profile={profile}
-      bikes={bikes}
+      bikes={allBikes}
       activeBike={activeBike}
       onSelectBike={selectActiveBike}
     >
@@ -86,6 +91,11 @@ export function NewBikeClient() {
                 completedAt: pdiDraft.completedAt,
               });
             }
+
+            await seedDefaultServiceItems(
+              bike,
+              pdiDraft?.baselineReadings.firstFreeServiceNote,
+            );
 
             void triggerSync();
             router.push("/garage");

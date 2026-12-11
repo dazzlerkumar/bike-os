@@ -23,6 +23,7 @@ import type {
   FuelSystemType,
   TyreType,
 } from "@/lib/os/types";
+import { PhotoAttachmentField } from "./photo-attachment-field";
 
 interface BikeFormProps {
   initialBike?: Bike | null;
@@ -39,6 +40,7 @@ interface BikeFormProps {
     purchasePrice?: number;
     dealerName?: string;
     startOdometerKm: number;
+    photoDataUrl?: string;
     identityIds: BikeIdentityIds;
     specs: BikeSpecs;
     sourcePdiId?: string;
@@ -84,6 +86,9 @@ export function BikeForm({
   const [dealerName, setDealerName] = useState(
     initialBike?.dealerName || pdiDraft?.dealerName || "",
   );
+  const [photoDataUrl, setPhotoDataUrl] = useState<string | undefined>(
+    initialBike?.photoDataUrl,
+  );
 
   const [registrationNumber, setRegistrationNumber] = useState(
     initialBike?.identityIds.registrationNumber || "",
@@ -123,6 +128,14 @@ export function BikeForm({
     initialBike?.specs.tankCapacityL
       ? String(initialBike.specs.tankCapacityL)
       : "",
+  );
+  const [reserveCapacityL, setReserveCapacityL] = useState(
+    initialBike?.specs.reserveCapacityL
+      ? String(initialBike.specs.reserveCapacityL)
+      : "",
+  );
+  const [recommendedOctane, setRecommendedOctane] = useState(
+    initialBike?.specs.recommendedOctane || "",
   );
   const [frontTyrePsi, setFrontTyrePsi] = useState(
     initialBike?.specs.frontTyrePsi
@@ -185,6 +198,10 @@ export function BikeForm({
     if (preset.variant) setVariant(preset.variant);
     if (preset.specs.tankCapacityL)
       setTankCapacityL(String(preset.specs.tankCapacityL));
+    if (preset.specs.reserveCapacityL)
+      setReserveCapacityL(String(preset.specs.reserveCapacityL));
+    if (preset.specs.recommendedOctane)
+      setRecommendedOctane(preset.specs.recommendedOctane);
     if (preset.specs.frontTyrePsi)
       setFrontTyrePsi(String(preset.specs.frontTyrePsi));
     if (preset.specs.rearTyrePsi)
@@ -231,6 +248,7 @@ export function BikeForm({
         purchasePrice: parseOptionalNumber(purchasePrice),
         dealerName: dealerName.trim() || undefined,
         startOdometerKm: startOdo,
+        photoDataUrl,
         identityIds: {
           registrationNumber:
             registrationNumber.trim().toUpperCase() || undefined,
@@ -245,6 +263,8 @@ export function BikeForm({
         },
         specs: {
           tankCapacityL: parseOptionalNumber(tankCapacityL),
+          reserveCapacityL: parseOptionalNumber(reserveCapacityL),
+          recommendedOctane: recommendedOctane.trim() || undefined,
           frontTyrePsi: parseOptionalNumber(frontTyrePsi),
           rearTyrePsi: parseOptionalNumber(rearTyrePsi),
           rearTyrePillionPsi: parseOptionalNumber(rearTyrePillionPsi),
@@ -446,6 +466,12 @@ export function BikeForm({
             className="min-h-10 rounded-xl border border-border bg-background px-3 text-sm text-foreground"
           />
         </label>
+
+        <PhotoAttachmentField
+          label="Motorcycle Photo"
+          value={photoDataUrl}
+          onChange={setPhotoDataUrl}
+        />
       </div>
 
       <div className="rounded-2xl border border-border bg-card overflow-hidden">
@@ -774,7 +800,52 @@ export function BikeForm({
                   <option value="tube">Tube-type</option>
                 </select>
               </label>
+
+              <label className="flex flex-col gap-1">
+                <span className="text-xs font-semibold text-foreground">
+                  Fuel System
+                </span>
+                <select
+                  value={fuelSystem}
+                  onChange={(e) =>
+                    setFuelSystem(e.target.value as FuelSystemType | "")
+                  }
+                  className="min-h-10 rounded-xl border border-border bg-background px-3 text-xs text-foreground"
+                >
+                  <option value="">Unspecified</option>
+                  <option value="fuel_injection">Fuel Injection</option>
+                  <option value="carburettor">Carburettor</option>
+                </select>
+              </label>
+
+              <label className="flex flex-col gap-1">
+                <span className="text-xs font-semibold text-foreground">
+                  Reserve (L)
+                </span>
+                <input
+                  type="number"
+                  step="0.1"
+                  inputMode="decimal"
+                  value={reserveCapacityL}
+                  onChange={(e) => setReserveCapacityL(e.target.value)}
+                  placeholder="3.0"
+                  className="min-h-10 rounded-xl border border-border bg-background px-3 text-xs font-mono text-foreground"
+                />
+              </label>
             </div>
+
+            <label className="flex flex-col gap-1">
+              <span className="text-xs font-semibold text-foreground">
+                Recommended Fuel / Octane
+              </span>
+              <input
+                type="text"
+                value={recommendedOctane}
+                onChange={(e) => setRecommendedOctane(e.target.value)}
+                placeholder="91 RON (E20)"
+                className="min-h-10 rounded-xl border border-border bg-background px-3 text-xs font-mono text-foreground"
+              />
+            </label>
           </div>
         )}
       </div>

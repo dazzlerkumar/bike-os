@@ -88,36 +88,75 @@ export function CockpitShell({
               </button>
 
               {switcherOpen && (
-                <div className="absolute left-1/2 -translate-x-1/2 top-11 z-40 w-60 rounded-xl border border-border bg-popover p-1.5 shadow-lg text-xs">
+                <div className="absolute left-1/2 -translate-x-1/2 top-11 z-40 w-60 rounded-xl border border-border bg-popover p-1.5 shadow-lg text-xs max-h-80 overflow-y-auto">
                   <div className="px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                    Your Garage ({bikes.length})
+                    Your Garage (
+                    {bikes.filter((b) => b.status === "active").length})
                   </div>
-                  {bikes.map((bike) => {
-                    const isSelected = bike.id === activeBike.id;
-                    return (
-                      <button
-                        key={bike.id}
-                        type="button"
-                        onClick={() => {
-                          setSwitcherOpen(false);
-                          onSelectBike?.(bike.id);
-                        }}
-                        className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left hover:bg-muted"
-                      >
-                        <div className="min-w-0">
-                          <span className="block font-bold text-foreground truncate">
-                            {bike.nickname || bike.model}
-                          </span>
-                          <span className="block text-[10px] text-muted-foreground truncate">
-                            {bike.make} {bike.model}
-                          </span>
-                        </div>
-                        {isSelected && (
-                          <Check className="size-3.5 text-glacier-blue shrink-0" />
-                        )}
-                      </button>
-                    );
-                  })}
+                  {bikes
+                    .filter((b) => b.status === "active")
+                    .map((bike) => {
+                      const isSelected = bike.id === activeBike.id;
+                      return (
+                        <button
+                          key={bike.id}
+                          type="button"
+                          onClick={() => {
+                            setSwitcherOpen(false);
+                            onSelectBike?.(bike.id);
+                          }}
+                          className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left hover:bg-muted"
+                        >
+                          <div className="min-w-0">
+                            <span className="block font-bold text-foreground truncate">
+                              {bike.nickname || bike.model}
+                            </span>
+                            <span className="block text-[10px] text-muted-foreground truncate">
+                              {bike.make} {bike.model}
+                            </span>
+                          </div>
+                          {isSelected && (
+                            <Check className="size-3.5 text-glacier-blue shrink-0" />
+                          )}
+                        </button>
+                      );
+                    })}
+
+                  {bikes.some((b) => b.status !== "active") && (
+                    <>
+                      <div className="px-2.5 pt-2 pb-1 font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground border-t border-border mt-1">
+                        Sold / Archived
+                      </div>
+                      {bikes
+                        .filter((b) => b.status !== "active")
+                        .map((bike) => {
+                          const isSelected = bike.id === activeBike.id;
+                          return (
+                            <button
+                              key={bike.id}
+                              type="button"
+                              onClick={() => {
+                                setSwitcherOpen(false);
+                                onSelectBike?.(bike.id);
+                              }}
+                              className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left opacity-75 hover:opacity-100 hover:bg-muted"
+                            >
+                              <div className="min-w-0">
+                                <span className="block font-semibold text-foreground truncate">
+                                  {bike.nickname || bike.model}
+                                </span>
+                                <span className="block text-[10px] uppercase font-mono text-muted-foreground">
+                                  {bike.status}
+                                </span>
+                              </div>
+                              {isSelected && (
+                                <Check className="size-3.5 text-glacier-blue shrink-0" />
+                              )}
+                            </button>
+                          );
+                        })}
+                    </>
+                  )}
                   <div className="my-1 border-t border-border" />
                   <Link
                     href="/garage/bikes/new"

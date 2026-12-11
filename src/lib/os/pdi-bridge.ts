@@ -2,8 +2,8 @@ import {
   type InspectionRecord,
   itemAppliesToSetup,
   PDI_ZONES,
-} from "../pdi-data";
-import type { BikeIdentityIds, BikeSpecs, PdiIssueSnapshot } from "./types";
+} from "../pdi-data.ts";
+import type { BikeIdentityIds, BikeSpecs, PdiIssueSnapshot } from "./types.ts";
 
 export interface PdiBikeDraft {
   make: string;

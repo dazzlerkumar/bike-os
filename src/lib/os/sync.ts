@@ -11,10 +11,15 @@ import {
 } from "./storage";
 import type {
   Bike,
+  DocumentRecord,
+  Expense,
   FuelLog,
   PdiSnapshot,
+  ServiceItem,
+  ServiceVisit,
   SyncOutboxItem,
   UserProfile,
+  WishlistItem,
 } from "./types";
 
 interface DbProfileRow {
@@ -43,6 +48,7 @@ interface DbBikeRow {
   dealer_name: string | null;
   start_odometer_km: number;
   status: "active" | "sold" | "archived";
+  photo_data_url?: string | null;
   identity_ids: Bike["identityIds"] | null;
   specs: Bike["specs"] | null;
   source_pdi_id: string | null;
@@ -79,6 +85,84 @@ interface DbPdiSnapshotRow {
   flagged_issues: PdiSnapshot["flaggedIssues"] | null;
   completed_at: string;
   updated_at: string;
+}
+
+interface DbServiceItemRow {
+  id: string;
+  bike_id: string;
+  user_id: string;
+  name: string;
+  interval_km: number | null;
+  interval_days: number | null;
+  last_done_odometer_km: number | null;
+  last_done_date: string | null;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+}
+
+interface DbServiceVisitRow {
+  id: string;
+  bike_id: string;
+  user_id: string;
+  visit_date: string;
+  odometer_km: number;
+  workshop_name: string | null;
+  total_cost: number;
+  notes: string | null;
+  items_done: string[] | null;
+  bill_photo_data_url: string | null;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+}
+
+interface DbExpenseRow {
+  id: string;
+  bike_id: string;
+  user_id: string;
+  spent_at: string;
+  odometer_km: number | null;
+  category: Expense["category"];
+  amount: number;
+  note: string | null;
+  receipt_photo_data_url: string | null;
+  source: Expense["source"];
+  source_id: string | null;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+}
+
+interface DbDocumentRow {
+  id: string;
+  bike_id: string;
+  user_id: string;
+  doc_type: DocumentRecord["docType"];
+  title: string;
+  doc_number: string | null;
+  expiry_date: string | null;
+  attachment_data_url: string | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+}
+
+interface DbWishlistRow {
+  id: string;
+  bike_id: string;
+  user_id: string;
+  name: string;
+  estimated_price: number | null;
+  actual_price: number | null;
+  link: string | null;
+  priority: WishlistItem["priority"];
+  status: WishlistItem["status"];
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
 }
 
 function toIso(ts: number): string {
@@ -135,6 +219,7 @@ function bikeToDb(bike: Bike, userId: string): DbBikeRow {
     dealer_name: bike.dealerName ?? null,
     start_odometer_km: bike.startOdometerKm,
     status: bike.status,
+    photo_data_url: bike.photoDataUrl ?? null,
     identity_ids: bike.identityIds ?? {},
     specs: bike.specs ?? {},
     source_pdi_id: bike.sourcePdiId ?? null,
@@ -160,6 +245,7 @@ function dbToBike(row: DbBikeRow): Bike {
     dealerName: row.dealer_name ?? undefined,
     startOdometerKm: Number(row.start_odometer_km),
     status: row.status,
+    photoDataUrl: row.photo_data_url ?? undefined,
     identityIds: row.identity_ids ?? {},
     specs: row.specs ?? {},
     sourcePdiId: row.source_pdi_id ?? undefined,
@@ -237,11 +323,235 @@ function dbToPdiSnapshot(row: DbPdiSnapshotRow): PdiSnapshot {
   };
 }
 
+function serviceItemToDb(item: ServiceItem, userId: string): DbServiceItemRow {
+  return {
+    id: item.id,
+    bike_id: item.bikeId,
+    user_id: userId,
+    name: item.name,
+    interval_km: item.intervalKm ?? null,
+    interval_days: item.intervalDays ?? null,
+    last_done_odometer_km: item.lastDoneOdometerKm ?? null,
+    last_done_date: item.lastDoneDate ?? null,
+    created_at: toIso(item.createdAt),
+    updated_at: toIso(item.updatedAt),
+    deleted_at: item.deletedAt ? toIso(item.deletedAt) : null,
+  };
+}
+
+function dbToServiceItem(row: DbServiceItemRow): ServiceItem {
+  return {
+    id: row.id,
+    bikeId: row.bike_id,
+    userId: row.user_id,
+    name: row.name,
+    intervalKm: row.interval_km ?? undefined,
+    intervalDays: row.interval_days ?? undefined,
+    lastDoneOdometerKm:
+      row.last_done_odometer_km !== null
+        ? Number(row.last_done_odometer_km)
+        : undefined,
+    lastDoneDate: row.last_done_date ?? undefined,
+    createdAt: fromIso(row.created_at),
+    updatedAt: fromIso(row.updated_at),
+    deletedAt: row.deleted_at ? fromIso(row.deleted_at) : null,
+  };
+}
+
+function serviceVisitToDb(
+  visit: ServiceVisit,
+  userId: string,
+): DbServiceVisitRow {
+  return {
+    id: visit.id,
+    bike_id: visit.bikeId,
+    user_id: userId,
+    visit_date: visit.visitDate,
+    odometer_km: visit.odometerKm,
+    workshop_name: visit.workshopName ?? null,
+    total_cost: visit.totalCost,
+    notes: visit.notes ?? null,
+    items_done: visit.itemsDone,
+    bill_photo_data_url: visit.billPhotoDataUrl ?? null,
+    created_at: toIso(visit.createdAt),
+    updated_at: toIso(visit.updatedAt),
+    deleted_at: visit.deletedAt ? toIso(visit.deletedAt) : null,
+  };
+}
+
+function dbToServiceVisit(row: DbServiceVisitRow): ServiceVisit {
+  return {
+    id: row.id,
+    bikeId: row.bike_id,
+    userId: row.user_id,
+    visitDate: row.visit_date,
+    odometerKm: Number(row.odometer_km),
+    workshopName: row.workshop_name ?? undefined,
+    totalCost: Number(row.total_cost),
+    notes: row.notes ?? undefined,
+    itemsDone: row.items_done ?? [],
+    billPhotoDataUrl: row.bill_photo_data_url ?? undefined,
+    createdAt: fromIso(row.created_at),
+    updatedAt: fromIso(row.updated_at),
+    deletedAt: row.deleted_at ? fromIso(row.deleted_at) : null,
+  };
+}
+
+function expenseToDb(exp: Expense, userId: string): DbExpenseRow {
+  return {
+    id: exp.id,
+    bike_id: exp.bikeId,
+    user_id: userId,
+    spent_at: toIso(exp.spentAt),
+    odometer_km: exp.odometerKm ?? null,
+    category: exp.category,
+    amount: exp.amount,
+    note: exp.note ?? null,
+    receipt_photo_data_url: exp.receiptPhotoDataUrl ?? null,
+    source: exp.source,
+    source_id: exp.sourceId ?? null,
+    created_at: toIso(exp.createdAt),
+    updated_at: toIso(exp.updatedAt),
+    deleted_at: exp.deletedAt ? toIso(exp.deletedAt) : null,
+  };
+}
+
+function dbToExpense(row: DbExpenseRow): Expense {
+  return {
+    id: row.id,
+    bikeId: row.bike_id,
+    userId: row.user_id,
+    spentAt: fromIso(row.spent_at),
+    odometerKm: row.odometer_km !== null ? Number(row.odometer_km) : undefined,
+    category: row.category,
+    amount: Number(row.amount),
+    note: row.note ?? undefined,
+    receiptPhotoDataUrl: row.receipt_photo_data_url ?? undefined,
+    source: row.source,
+    sourceId: row.source_id ?? undefined,
+    createdAt: fromIso(row.created_at),
+    updatedAt: fromIso(row.updated_at),
+    deletedAt: row.deleted_at ? fromIso(row.deleted_at) : null,
+  };
+}
+
+function documentToDb(doc: DocumentRecord, userId: string): DbDocumentRow {
+  return {
+    id: doc.id,
+    bike_id: doc.bikeId,
+    user_id: userId,
+    doc_type: doc.docType,
+    title: doc.title,
+    doc_number: doc.docNumber ?? null,
+    expiry_date: doc.expiryDate ?? null,
+    attachment_data_url: doc.attachmentDataUrl ?? null,
+    notes: doc.notes ?? null,
+    created_at: toIso(doc.createdAt),
+    updated_at: toIso(doc.updatedAt),
+    deleted_at: doc.deletedAt ? toIso(doc.deletedAt) : null,
+  };
+}
+
+function dbToDocument(row: DbDocumentRow): DocumentRecord {
+  return {
+    id: row.id,
+    bikeId: row.bike_id,
+    userId: row.user_id,
+    docType: row.doc_type,
+    title: row.title,
+    docNumber: row.doc_number ?? undefined,
+    expiryDate: row.expiry_date ?? undefined,
+    attachmentDataUrl: row.attachment_data_url ?? undefined,
+    notes: row.notes ?? undefined,
+    createdAt: fromIso(row.created_at),
+    updatedAt: fromIso(row.updated_at),
+    deletedAt: row.deleted_at ? fromIso(row.deleted_at) : null,
+  };
+}
+
+function wishlistToDb(item: WishlistItem, userId: string): DbWishlistRow {
+  return {
+    id: item.id,
+    bike_id: item.bikeId,
+    user_id: userId,
+    name: item.name,
+    estimated_price: item.estimatedPrice ?? null,
+    actual_price: item.actualPrice ?? null,
+    link: item.link ?? null,
+    priority: item.priority,
+    status: item.status,
+    notes: item.notes ?? null,
+    created_at: toIso(item.createdAt),
+    updated_at: toIso(item.updatedAt),
+    deleted_at: item.deletedAt ? toIso(item.deletedAt) : null,
+  };
+}
+
+function dbToWishlist(row: DbWishlistRow): WishlistItem {
+  return {
+    id: row.id,
+    bikeId: row.bike_id,
+    userId: row.user_id,
+    name: row.name,
+    estimatedPrice:
+      row.estimated_price !== null ? Number(row.estimated_price) : undefined,
+    actualPrice:
+      row.actual_price !== null ? Number(row.actual_price) : undefined,
+    link: row.link ?? undefined,
+    priority: row.priority,
+    status: row.status,
+    notes: row.notes ?? undefined,
+    createdAt: fromIso(row.created_at),
+    updatedAt: fromIso(row.updated_at),
+    deletedAt: row.deleted_at ? fromIso(row.deleted_at) : null,
+  };
+}
+
 const ENTITY_ORDER: Record<SyncOutboxItem["entityType"], number> = {
   profile: 0,
   bike: 1,
   fuel_log: 2,
   pdi_snapshot: 3,
+  service_item: 4,
+  service_visit: 5,
+  expense: 6,
+  document: 7,
+  wishlist_item: 8,
+};
+
+const TABLE_FOR_ENTITY: Record<
+  Exclude<SyncOutboxItem["entityType"], "profile">,
+  {
+    table: string;
+    softDeletable: boolean;
+    // biome-ignore lint/suspicious/noExplicitAny: uniform mapper table
+    toRow: (payload: any, userId: string) => unknown;
+  }
+> = {
+  bike: { table: "bikes", softDeletable: true, toRow: bikeToDb },
+  fuel_log: { table: "fuel_logs", softDeletable: true, toRow: fuelLogToDb },
+  pdi_snapshot: {
+    table: "pdi_snapshots",
+    softDeletable: false,
+    toRow: pdiSnapshotToDb,
+  },
+  service_item: {
+    table: "service_items",
+    softDeletable: true,
+    toRow: serviceItemToDb,
+  },
+  service_visit: {
+    table: "service_visits",
+    softDeletable: true,
+    toRow: serviceVisitToDb,
+  },
+  expense: { table: "expenses", softDeletable: true, toRow: expenseToDb },
+  document: { table: "documents", softDeletable: true, toRow: documentToDb },
+  wishlist_item: {
+    table: "wishlist_items",
+    softDeletable: true,
+    toRow: wishlistToDb,
+  },
 };
 
 export interface SyncResult {
@@ -311,11 +621,12 @@ async function runSyncInternal(): Promise<SyncResult> {
             onConflict: "id",
           });
         if (error) throw error;
-      } else if (item.entityType === "bike") {
-        if (item.operation === "delete") {
+      } else {
+        const spec = TABLE_FOR_ENTITY[item.entityType];
+        if (item.operation === "delete" && spec.softDeletable) {
           const del = item.payload as { id: string; deletedAt?: number };
           const { error } = await supabase
-            .from("bikes")
+            .from(spec.table)
             .update({
               deleted_at: toIso(del.deletedAt || Date.now()),
               updated_at: toIso(Date.now()),
@@ -324,37 +635,11 @@ async function runSyncInternal(): Promise<SyncResult> {
             .eq("user_id", user.id);
           if (error) throw error;
         } else {
-          const bike = item.payload as Bike;
           const { error } = await supabase
-            .from("bikes")
-            .upsert(bikeToDb(bike, user.id), { onConflict: "id" });
+            .from(spec.table)
+            .upsert(spec.toRow(item.payload, user.id), { onConflict: "id" });
           if (error) throw error;
         }
-      } else if (item.entityType === "fuel_log") {
-        if (item.operation === "delete") {
-          const del = item.payload as { id: string; deletedAt?: number };
-          const { error } = await supabase
-            .from("fuel_logs")
-            .update({
-              deleted_at: toIso(del.deletedAt || Date.now()),
-              updated_at: toIso(Date.now()),
-            })
-            .eq("id", del.id)
-            .eq("user_id", user.id);
-          if (error) throw error;
-        } else {
-          const log = item.payload as FuelLog;
-          const { error } = await supabase
-            .from("fuel_logs")
-            .upsert(fuelLogToDb(log, user.id), { onConflict: "id" });
-          if (error) throw error;
-        }
-      } else if (item.entityType === "pdi_snapshot") {
-        const snap = item.payload as PdiSnapshot;
-        const { error } = await supabase
-          .from("pdi_snapshots")
-          .upsert(pdiSnapshotToDb(snap, user.id), { onConflict: "id" });
-        if (error) throw error;
       }
 
       await removeSyncOutboxItem(item.id);
@@ -373,23 +658,33 @@ async function runSyncInternal(): Promise<SyncResult> {
       ? toIso(localProfile.lastSyncedAt - 5000)
       : "1970-01-01T00:00:00.000Z";
 
-    const [profileRes, bikesRes, logsRes, snapsRes] = await Promise.all([
+    const pullSince = (table: string) =>
+      supabase
+        .from(table)
+        .select("*")
+        .eq("user_id", user.id)
+        .gte("updated_at", syncCursor);
+
+    const [
+      profileRes,
+      bikesRes,
+      logsRes,
+      snapsRes,
+      serviceItemsRes,
+      serviceVisitsRes,
+      expensesRes,
+      docsRes,
+      wishlistRes,
+    ] = await Promise.all([
       supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
-      supabase
-        .from("bikes")
-        .select("*")
-        .eq("user_id", user.id)
-        .gte("updated_at", syncCursor),
-      supabase
-        .from("fuel_logs")
-        .select("*")
-        .eq("user_id", user.id)
-        .gte("updated_at", syncCursor),
-      supabase
-        .from("pdi_snapshots")
-        .select("*")
-        .eq("user_id", user.id)
-        .gte("updated_at", syncCursor),
+      pullSince("bikes"),
+      pullSince("fuel_logs"),
+      pullSince("pdi_snapshots"),
+      pullSince("service_items"),
+      pullSince("service_visits"),
+      pullSince("expenses"),
+      pullSince("documents"),
+      pullSince("wishlist_items"),
     ]);
 
     if (profileRes.error) throw profileRes.error;
@@ -408,16 +703,49 @@ async function runSyncInternal(): Promise<SyncResult> {
       dbToPdiSnapshot,
     );
 
+    // Tolerate Milestone 3 tables not existing yet if migration 002 hasn't been applied
+    const remoteServiceItems = !serviceItemsRes.error
+      ? ((serviceItemsRes.data || []) as DbServiceItemRow[]).map(
+          dbToServiceItem,
+        )
+      : [];
+    const remoteServiceVisits = !serviceVisitsRes.error
+      ? ((serviceVisitsRes.data || []) as DbServiceVisitRow[]).map(
+          dbToServiceVisit,
+        )
+      : [];
+    const remoteExpenses = !expensesRes.error
+      ? ((expensesRes.data || []) as DbExpenseRow[]).map(dbToExpense)
+      : [];
+    const remoteDocuments = !docsRes.error
+      ? ((docsRes.data || []) as DbDocumentRow[]).map(dbToDocument)
+      : [];
+    const remoteWishlistItems = !wishlistRes.error
+      ? ((wishlistRes.data || []) as DbWishlistRow[]).map(dbToWishlist)
+      : [];
+
     await mergeCloudRecords({
       remoteProfile,
       remoteBikes,
       remoteFuelLogs,
       remoteSnapshots,
+      remoteServiceItems,
+      remoteServiceVisits,
+      remoteExpenses,
+      remoteDocuments,
+      remoteWishlistItems,
       syncedAtMs: Date.now(),
     });
 
     const pulled =
-      remoteBikes.length + remoteFuelLogs.length + remoteSnapshots.length;
+      remoteBikes.length +
+      remoteFuelLogs.length +
+      remoteSnapshots.length +
+      remoteServiceItems.length +
+      remoteServiceVisits.length +
+      remoteExpenses.length +
+      remoteDocuments.length +
+      remoteWishlistItems.length;
 
     return { status: "synced", pushed, pulled };
   } catch (err) {

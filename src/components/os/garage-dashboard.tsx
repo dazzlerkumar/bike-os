@@ -6,12 +6,16 @@ import {
   Bike as BikeIcon,
   ClipboardCheck,
   Droplets,
+  FileText,
   Fuel,
   Gauge,
   Plus,
+  Receipt,
   Settings2,
+  ShoppingBag,
   TrendingDown,
   TrendingUp,
+  Wrench,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -46,10 +50,15 @@ export function GarageDashboard() {
     loading,
     profile,
     bikes,
+    allBikes,
     activeBike,
     activeBikeLogs,
     activeBikeStats,
     activeBikeSnapshot,
+    activeBikeServiceStatuses,
+    activeBikeDocumentStatuses,
+    activeBikeExpenseSummary,
+    activeBikeWishlist,
     selectActiveBike,
     upsertFuelLog,
     removeFuelLog,
@@ -68,6 +77,7 @@ export function GarageDashboard() {
   }, [bikes.length]);
 
   const lastPrice = activeBikeLogs[0]?.pricePerLitre;
+  const lastFullOdo = activeBikeLogs.find((l) => l.isFullTank)?.odometerKm;
 
   if (loading) {
     return (
@@ -138,10 +148,22 @@ export function GarageDashboard() {
     ...recentSegments.map((segment) => segment.kml),
   );
 
+  const urgentService = [...activeBikeServiceStatuses].sort((a, b) => {
+    const score = (s: string) =>
+      s === "overdue" ? 0 : s === "due_soon" ? 1 : 2;
+    const diff = score(a.status) - score(b.status);
+    if (diff !== 0) return diff;
+    return (a.remainingKm ?? 99999) - (b.remainingKm ?? 99999);
+  })[0];
+
+  const urgentDoc = [...activeBikeDocumentStatuses]
+    .filter((d) => d.status === "expired" || d.status === "expiring_soon")
+    .sort((a, b) => (a.daysLeft ?? 9999) - (b.daysLeft ?? 9999))[0];
+
   return (
     <CockpitShell
       profile={profile}
-      bikes={bikes}
+      bikes={allBikes}
       activeBike={activeBike}
       onSelectBike={selectActiveBike}
       onQuickAddFuel={() => {
@@ -151,23 +173,33 @@ export function GarageDashboard() {
     >
       <section className="rounded-2xl border border-border bg-card p-4 shadow-2xs flex flex-col gap-3">
         <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-lg sm:text-xl font-black tracking-tight text-foreground truncate">
-                {activeBike.nickname ||
-                  `${activeBike.make} ${activeBike.model}`}
-              </h1>
-              {activeBike.identityIds.registrationNumber && (
-                <span className="rounded-md border border-border bg-muted px-2 py-0.5 font-mono text-[10px] font-bold text-foreground">
-                  {activeBike.identityIds.registrationNumber}
-                </span>
-              )}
+          <div className="flex items-center gap-3 min-w-0">
+            {activeBike.photoDataUrl && (
+              /* biome-ignore lint/performance/noImgElement: compressed base64 bike photo */
+              <img
+                src={activeBike.photoDataUrl}
+                alt={activeBike.nickname || activeBike.model}
+                className="size-12 rounded-xl object-cover border border-border shrink-0"
+              />
+            )}
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-lg sm:text-xl font-black tracking-tight text-foreground truncate">
+                  {activeBike.nickname ||
+                    `${activeBike.make} ${activeBike.model}`}
+                </h1>
+                {activeBike.identityIds.registrationNumber && (
+                  <span className="rounded-md border border-border bg-muted px-2 py-0.5 font-mono text-[10px] font-bold text-foreground">
+                    {activeBike.identityIds.registrationNumber}
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {activeBike.make} {activeBike.model}
+                {activeBike.variant ? ` · ${activeBike.variant}` : ""}
+                {activeBike.modelYear ? ` (${activeBike.modelYear})` : ""}
+              </p>
             </div>
-            <p className="text-xs text-muted-foreground">
-              {activeBike.make} {activeBike.model}
-              {activeBike.variant ? ` · ${activeBike.variant}` : ""}
-              {activeBike.modelYear ? ` (${activeBike.modelYear})` : ""}
-            </p>
           </div>
 
           <Link
@@ -252,6 +284,126 @@ export function GarageDashboard() {
           )}
         </div>
       </section>
+
+      <div className="grid grid-cols-4 gap-2">
+        <Link
+          href="/garage/service"
+          className="flex flex-col items-center justify-center gap-1 rounded-xl border border-border bg-card py-2.5 text-[11px] font-semibold text-foreground hover:border-glacier-blue/50 transition-colors"
+        >
+          <Wrench className="size-4 text-glacier-blue" />
+          <span>Service</span>
+        </Link>
+        <Link
+          href="/garage/expenses"
+          className="flex flex-col items-center justify-center gap-1 rounded-xl border border-border bg-card py-2.5 text-[11px] font-semibold text-foreground hover:border-glacier-blue/50 transition-colors"
+        >
+          <Receipt className="size-4 text-racing-red" />
+          <span>Expenses</span>
+        </Link>
+        <Link
+          href="/garage/docs"
+          className="flex flex-col items-center justify-center gap-1 rounded-xl border border-border bg-card py-2.5 text-[11px] font-semibold text-foreground hover:border-glacier-blue/50 transition-colors"
+        >
+          <FileText className="size-4 text-sky-600 dark:text-sky-300" />
+          <span>Docs</span>
+        </Link>
+        <Link
+          href="/garage/wishlist"
+          className="flex flex-col items-center justify-center gap-1 rounded-xl border border-border bg-card py-2.5 text-[11px] font-semibold text-foreground hover:border-glacier-blue/50 transition-colors"
+        >
+          <ShoppingBag className="size-4 text-muted-foreground" />
+          <span>
+            Gear{" "}
+            {activeBikeWishlist.filter((w) => w.status === "wishlist").length >
+            0
+              ? `(${activeBikeWishlist.filter((w) => w.status === "wishlist").length})`
+              : ""}
+          </span>
+        </Link>
+      </div>
+
+      {(urgentService || urgentDoc) && (
+        <section className="rounded-2xl border border-border bg-card p-4 shadow-2xs flex flex-col gap-2.5">
+          <div className="flex items-center justify-between">
+            <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              Next Due
+            </span>
+            <Link
+              href={urgentDoc ? "/garage/docs" : "/garage/service"}
+              className="text-xs font-semibold text-sky-950 dark:text-sky-200 hover:underline"
+            >
+              Manage &rarr;
+            </Link>
+          </div>
+
+          {urgentService && (
+            <Link
+              href="/garage/service"
+              className={`flex items-center justify-between rounded-xl border p-3 ${
+                urgentService.status === "overdue"
+                  ? "border-racing-red/40 bg-racing-red/[0.06]"
+                  : urgentService.status === "due_soon"
+                    ? "border-amber-500/40 bg-amber-500/10"
+                    : "border-border/80 bg-background/60"
+              }`}
+            >
+              <div>
+                <span className="text-xs font-bold text-foreground block">
+                  {urgentService.item.name}
+                </span>
+                <span className="text-[11px] text-muted-foreground">
+                  {urgentService.remainingKm !== null
+                    ? urgentService.remainingKm <= 0
+                      ? `Overdue by ${Math.abs(urgentService.remainingKm)} km`
+                      : `Due in ${urgentService.remainingKm} km`
+                    : ""}
+                  {urgentService.remainingKm !== null &&
+                  urgentService.remainingDays !== null
+                    ? " · "
+                    : ""}
+                  {urgentService.remainingDays !== null
+                    ? urgentService.remainingDays <= 0
+                      ? `${Math.abs(urgentService.remainingDays)}d overdue`
+                      : `${urgentService.remainingDays}d left`
+                    : ""}
+                </span>
+              </div>
+              <span
+                className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
+                  urgentService.status === "overdue"
+                    ? "bg-racing-red text-white"
+                    : urgentService.status === "due_soon"
+                      ? "bg-amber-500/20 text-amber-700 dark:text-amber-300"
+                      : "bg-glacier-blue/20 text-sky-950 dark:text-sky-200"
+                }`}
+              >
+                {urgentService.status.replace("_", " ")}
+              </span>
+            </Link>
+          )}
+
+          {urgentDoc && (
+            <Link
+              href="/garage/docs"
+              className="flex items-center justify-between rounded-xl border border-racing-red/30 bg-racing-red/[0.05] p-3"
+            >
+              <div>
+                <span className="text-xs font-bold text-foreground block">
+                  {urgentDoc.doc.title}
+                </span>
+                <span className="text-[11px] text-muted-foreground">
+                  {urgentDoc.daysLeft !== null && urgentDoc.daysLeft < 0
+                    ? `Expired ${Math.abs(urgentDoc.daysLeft)} days ago`
+                    : `Expires in ${urgentDoc.daysLeft} days`}
+                </span>
+              </div>
+              <span className="rounded-full bg-racing-red/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-racing-red">
+                {urgentDoc.status === "expired" ? "EXPIRED" : "RENEW"}
+              </span>
+            </Link>
+          )}
+        </section>
+      )}
 
       <section className="rounded-2xl border border-border bg-card p-4 shadow-2xs flex flex-col gap-3">
         <div className="flex items-center justify-between">
@@ -385,39 +537,58 @@ export function GarageDashboard() {
         <div className="grid grid-cols-2 gap-2.5 text-xs">
           <div className="rounded-xl border border-border/80 bg-background/60 p-3">
             <span className="font-mono text-[10px] text-muted-foreground block">
-              THIS MONTH FUEL
+              THIS MONTH SPEND
             </span>
             <span className="font-mono text-base font-black text-foreground">
-              {formatCurrency(activeBikeStats.thisMonthFuelSpend, currency)}
+              {formatCurrency(
+                activeBikeExpenseSummary?.thisMonthSpend ??
+                  activeBikeStats.thisMonthFuelSpend,
+                currency,
+              )}
             </span>
           </div>
 
           <div className="rounded-xl border border-border/80 bg-background/60 p-3">
             <span className="font-mono text-[10px] text-muted-foreground block">
-              FUEL COST / KM
+              RUNNING COST / KM
             </span>
             <span className="font-mono text-base font-black text-foreground">
-              {activeBikeStats.fuelCostPerKm !== null
-                ? `${formatCurrency(activeBikeStats.fuelCostPerKm, currency)}/km`
+              {activeBikeExpenseSummary?.runningCostPerKm !== null &&
+              activeBikeExpenseSummary?.runningCostPerKm !== undefined
+                ? `${formatCurrency(activeBikeExpenseSummary.runningCostPerKm, currency)}/km`
+                : activeBikeStats.fuelCostPerKm !== null
+                  ? `${formatCurrency(activeBikeStats.fuelCostPerKm, currency)}/km`
+                  : "—"}
+            </span>
+          </div>
+
+          <div className="rounded-xl border border-border/80 bg-background/60 p-3">
+            <span className="font-mono text-[10px] text-muted-foreground block">
+              RIDING PACE
+            </span>
+            <span className="font-mono text-base font-bold text-foreground">
+              {activeBikeStats.avgDailyKm !== null
+                ? `${activeBikeStats.avgDailyKm} km/day`
                 : "—"}
             </span>
+            {activeBikeStats.projectedAnnualKm !== null && (
+              <span className="block text-[10px] font-mono text-muted-foreground">
+                ~{activeBikeStats.projectedAnnualKm.toLocaleString("en-IN")}{" "}
+                km/yr
+              </span>
+            )}
           </div>
 
           <div className="rounded-xl border border-border/80 bg-background/60 p-3">
             <span className="font-mono text-[10px] text-muted-foreground block">
-              DISTANCE TRACKED
+              TOTAL SPEND ({activeBikeStats.distanceTrackedKm} km)
             </span>
             <span className="font-mono text-base font-bold text-foreground">
-              {activeBikeStats.distanceTrackedKm.toLocaleString("en-IN")} km
-            </span>
-          </div>
-
-          <div className="rounded-xl border border-border/80 bg-background/60 p-3">
-            <span className="font-mono text-[10px] text-muted-foreground block">
-              TOTAL FUEL SPEND
-            </span>
-            <span className="font-mono text-base font-bold text-foreground">
-              {formatCurrency(activeBikeStats.totalFuelSpend, currency)}
+              {formatCurrency(
+                activeBikeExpenseSummary?.totalSpend ??
+                  activeBikeStats.totalFuelSpend,
+                currency,
+              )}
             </span>
           </div>
         </div>
@@ -564,6 +735,7 @@ export function GarageDashboard() {
         <FuelSheet
           bike={activeBike}
           currentOdometerKm={activeBikeStats.currentOdometerKm}
+          lastFullOdometerKm={lastFullOdo}
           lastPricePerLitre={lastPrice}
           initialLog={editingLog}
           currency={currency}

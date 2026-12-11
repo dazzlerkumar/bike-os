@@ -1,12 +1,25 @@
 import type {
   Bike,
   BikeStats,
+  DocumentRecord,
+  DocumentStatus,
+  DocumentUrgency,
+  Expense,
+  ExpenseCategory,
+  ExpenseSummary,
   FuelLog,
   MileageSegment,
   MonthlySpendPoint,
+  ServiceItem,
+  ServiceItemStatus,
+  ServiceUrgency,
+  ServiceVisit,
 } from "./types.ts";
 
 const MS_PER_DAY = 86_400_000;
+const SERVICE_DUE_SOON_KM = 500;
+const SERVICE_DUE_SOON_DAYS = 15;
+const DOC_EXPIRING_SOON_DAYS = 30;
 
 function roundTo(value: number, decimals: number): number {
   const factor = 10 ** decimals;
@@ -29,6 +42,8 @@ export function computeBikeStats(
   bike: Bike,
   rawLogs: FuelLog[],
   nowMs = Date.now(),
+  rawServiceVisits: ServiceVisit[] = [],
+  rawExpenses: Expense[] = [],
 ): BikeStats {
   const logs = rawLogs
     .filter((log) => !log.deletedAt && log.bikeId === bike.id)
@@ -38,6 +53,26 @@ export function computeBikeStats(
   const fullFillCount = logs.filter((l) => l.isFullTank).length;
 
   let maxOdometer = bike.startOdometerKm;
+  for (const visit of rawServiceVisits) {
+    if (
+      !visit.deletedAt &&
+      visit.bikeId === bike.id &&
+      visit.odometerKm > maxOdometer
+    ) {
+      maxOdometer = visit.odometerKm;
+    }
+  }
+  for (const exp of rawExpenses) {
+    if (
+      !exp.deletedAt &&
+      exp.bikeId === bike.id &&
+      exp.odometerKm &&
+      exp.odometerKm > maxOdometer
+    ) {
+      maxOdometer = exp.odometerKm;
+    }
+  }
+
   let totalFuelSpend = 0;
   let totalLitres = 0;
 
@@ -155,11 +190,18 @@ export function computeBikeStats(
       ? roundTo(totalFuelSpend / distanceTrackedKm, 2)
       : null;
 
+  const nonFuelSpend = rawExpenses
+    .filter((e) => !e.deletedAt && e.bikeId === bike.id && e.source !== "fuel")
+    .reduce((sum, e) => sum + e.amount, 0);
+
   const purchasePrice = bike.purchasePrice ?? 0;
   const ownershipCostPerKm =
-    distanceTrackedKm > 0 && purchasePrice > 0
-      ? roundTo((purchasePrice + totalFuelSpend) / distanceTrackedKm, 2)
-      : fuelCostPerKm;
+    distanceTrackedKm > 0
+      ? roundTo(
+          (purchasePrice + totalFuelSpend + nonFuelSpend) / distanceTrackedKm,
+          2,
+        )
+      : null;
 
   const referenceKml = rolling5MileageKml ?? lastMileageKml;
   const estimatedRangeKm =
@@ -260,6 +302,8 @@ export function validateFuelInput(params: {
   previousOdometerKm: number;
   litres: number;
   tankCapacityL?: number;
+  lastFullOdometerKm?: number;
+  isFullTank?: boolean;
 }): string[] {
   const warnings: string[] = [];
 
@@ -289,5 +333,214 @@ export function validateFuelInput(params: {
     );
   }
 
+  if (
+    params.isFullTank &&
+    params.lastFullOdometerKm !== undefined &&
+    Number.isFinite(params.odometerKm) &&
+    Number.isFinite(params.litres) &&
+    params.litres > 0
+  ) {
+    const segmentDistance = params.odometerKm - params.lastFullOdometerKm;
+    if (segmentDistance > 0) {
+      const impliedKml = segmentDistance / params.litres;
+      if (impliedKml < 5 || impliedKml > 120) {
+        warnings.push(
+          `Implied mileage (${roundTo(impliedKml, 1)} km/L) looks unusual. Verify odometer and litres, or mark missed previous fill.`,
+        );
+      }
+    }
+  }
+
   return warnings;
+}
+
+export function computeServiceStatus(
+  item: ServiceItem,
+  currentOdometerKm: number,
+  nowMs = Date.now(),
+): ServiceItemStatus {
+  const baseOdo = item.lastDoneOdometerKm ?? 0;
+  const remainingKm =
+    item.intervalKm && item.intervalKm > 0
+      ? roundTo(baseOdo + item.intervalKm - currentOdometerKm, 1)
+      : null;
+
+  let remainingDays: number | null = null;
+  if (item.intervalDays && item.intervalDays > 0 && item.lastDoneDate) {
+    const lastMs = new Date(item.lastDoneDate).getTime();
+    if (!Number.isNaN(lastMs)) {
+      const dueMs = lastMs + item.intervalDays * MS_PER_DAY;
+      remainingDays = Math.ceil((dueMs - nowMs) / MS_PER_DAY);
+    }
+  }
+
+  let status: ServiceUrgency = "ok";
+  if (
+    (remainingKm !== null && remainingKm <= 0) ||
+    (remainingDays !== null && remainingDays <= 0)
+  ) {
+    status = "overdue";
+  } else if (
+    (remainingKm !== null && remainingKm <= SERVICE_DUE_SOON_KM) ||
+    (remainingDays !== null && remainingDays <= SERVICE_DUE_SOON_DAYS)
+  ) {
+    status = "due_soon";
+  }
+
+  return { item, remainingKm, remainingDays, status };
+}
+
+export function computeDocumentStatus(
+  doc: DocumentRecord,
+  nowMs = Date.now(),
+): DocumentStatus {
+  if (!doc.expiryDate) {
+    return { doc, daysLeft: null, status: "no_expiry" };
+  }
+  const targetMs = new Date(doc.expiryDate).getTime();
+  if (Number.isNaN(targetMs)) {
+    return { doc, daysLeft: null, status: "no_expiry" };
+  }
+  const daysLeft = Math.ceil((targetMs - nowMs) / MS_PER_DAY);
+  let status: DocumentUrgency = "valid";
+  if (daysLeft < 0) {
+    status = "expired";
+  } else if (daysLeft <= DOC_EXPIRING_SOON_DAYS) {
+    status = "expiring_soon";
+  }
+  return { doc, daysLeft, status };
+}
+
+export function computeExpenseSummary(
+  expenses: Expense[],
+  bike: Bike,
+  distanceTrackedKm: number,
+  nowMs = Date.now(),
+): ExpenseSummary {
+  const byCategory: Record<ExpenseCategory, number> = {
+    fuel: 0,
+    service: 0,
+    accessories: 0,
+    insurance: 0,
+    challan: 0,
+    parking: 0,
+    wash: 0,
+    puncture: 0,
+    toll: 0,
+    other: 0,
+  };
+
+  const now = new Date(nowMs);
+  const currentYear = now.getFullYear();
+  const currentMonth = now.getMonth();
+
+  let totalSpend = 0;
+  let thisMonthSpend = 0;
+  let thisYearSpend = 0;
+
+  for (const exp of expenses) {
+    if (exp.deletedAt || exp.bikeId !== bike.id) continue;
+    totalSpend += exp.amount;
+    byCategory[exp.category] = roundTo(
+      (byCategory[exp.category] || 0) + exp.amount,
+      2,
+    );
+    const d = new Date(exp.spentAt);
+    if (d.getFullYear() === currentYear) {
+      thisYearSpend += exp.amount;
+      if (d.getMonth() === currentMonth) {
+        thisMonthSpend += exp.amount;
+      }
+    }
+  }
+
+  const purchasePrice = bike.purchasePrice ?? 0;
+  const runningCostPerKm =
+    distanceTrackedKm > 0 ? roundTo(totalSpend / distanceTrackedKm, 2) : null;
+  const ownershipCostPerKm =
+    distanceTrackedKm > 0
+      ? roundTo((purchasePrice + totalSpend) / distanceTrackedKm, 2)
+      : null;
+
+  return {
+    totalSpend: roundTo(totalSpend, 2),
+    thisMonthSpend: roundTo(thisMonthSpend, 2),
+    thisYearSpend: roundTo(thisYearSpend, 2),
+    runningCostPerKm,
+    ownershipCostPerKm,
+    byCategory,
+  };
+}
+
+export function buildDefaultServiceTemplates(
+  bike: Bike,
+  firstFreeServiceNote?: string,
+): Array<{
+  name: string;
+  intervalKm?: number;
+  intervalDays?: number;
+  lastDoneOdometerKm: number;
+  lastDoneDate: string;
+}> {
+  const startDate =
+    bike.purchaseDate || new Date(bike.createdAt).toISOString().split("T")[0];
+  const baseOdo = bike.startOdometerKm || 0;
+
+  let firstKm = 750;
+  let firstDays = 45;
+  if (firstFreeServiceNote) {
+    const kmMatch = firstFreeServiceNote.match(/(\d{3,4})\s*km/i);
+    const dayMatch = firstFreeServiceNote.match(/(\d{1,3})\s*day/i);
+    if (kmMatch) firstKm = Number.parseInt(kmMatch[1], 10);
+    if (dayMatch) firstDays = Number.parseInt(dayMatch[1], 10);
+  }
+
+  const items: Array<{
+    name: string;
+    intervalKm?: number;
+    intervalDays?: number;
+    lastDoneOdometerKm: number;
+    lastDoneDate: string;
+  }> = [
+    {
+      name: "First Free Service",
+      intervalKm: firstKm,
+      intervalDays: firstDays,
+      lastDoneOdometerKm: baseOdo,
+      lastDoneDate: startDate,
+    },
+    {
+      name: "Engine Oil & Filter",
+      intervalKm: 5000,
+      intervalDays: 180,
+      lastDoneOdometerKm: baseOdo,
+      lastDoneDate: startDate,
+    },
+    {
+      name: "Air Filter Check / Clean",
+      intervalKm: 5000,
+      intervalDays: 180,
+      lastDoneOdometerKm: baseOdo,
+      lastDoneDate: startDate,
+    },
+    {
+      name: "Brake Pads & Fluid",
+      intervalKm: 10000,
+      intervalDays: 365,
+      lastDoneOdometerKm: baseOdo,
+      lastDoneDate: startDate,
+    },
+  ];
+
+  if (bike.specs.driveType === "chain" || !bike.specs.driveType) {
+    items.splice(1, 0, {
+      name: "Chain Clean & Lube",
+      intervalKm: 500,
+      intervalDays: 30,
+      lastDoneOdometerKm: baseOdo,
+      lastDoneDate: startDate,
+    });
+  }
+
+  return items;
 }

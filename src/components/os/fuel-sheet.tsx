@@ -9,6 +9,7 @@ import type { Bike, FuelGrade, FuelLog } from "@/lib/os/types";
 interface FuelSheetProps {
   bike: Bike;
   currentOdometerKm: number;
+  lastFullOdometerKm?: number;
   lastPricePerLitre?: number;
   initialLog?: FuelLog | null;
   currency?: string;
@@ -33,6 +34,7 @@ function toDateInputValue(ts: number): string {
 export function FuelSheet({
   bike,
   currentOdometerKm,
+  lastFullOdometerKm,
   lastPricePerLitre,
   initialLog,
   currency = "INR",
@@ -110,6 +112,8 @@ export function FuelSheet({
       previousOdometerKm: currentOdometerKm,
       litres: litresNum,
       tankCapacityL: bike.specs.tankCapacityL,
+      lastFullOdometerKm,
+      isFullTank: isFullTank && !missedPreviousFill,
     });
   }, [
     isEditing,
@@ -117,6 +121,9 @@ export function FuelSheet({
     litres,
     currentOdometerKm,
     bike.specs.tankCapacityL,
+    lastFullOdometerKm,
+    isFullTank,
+    missedPreviousFill,
   ]);
 
   const handleSubmit = async (e: React.FormEvent) => {

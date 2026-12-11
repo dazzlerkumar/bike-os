@@ -1,21 +1,34 @@
+import { buildDefaultServiceTemplates } from "./stats";
 import type {
   Bike,
+  DocumentRecord,
+  Expense,
+  ExpenseCategory,
+  ExpenseSource,
   FuelLog,
   PdiSnapshot,
+  ServiceItem,
+  ServiceVisit,
   SyncEntityType,
   SyncOperation,
   SyncOutboxItem,
   UserProfile,
+  WishlistItem,
 } from "./types";
 
 const DB_NAME = "tripmeter-os-db";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 const STORE_PROFILE = "profile";
 const STORE_BIKES = "bikes";
 const STORE_FUEL_LOGS = "fuel_logs";
 const STORE_PDI_SNAPSHOTS = "pdi_snapshots";
 const STORE_OUTBOX = "sync_outbox";
+const STORE_SERVICE_ITEMS = "service_items";
+const STORE_SERVICE_VISITS = "service_visits";
+const STORE_EXPENSES = "expenses";
+const STORE_DOCUMENTS = "documents";
+const STORE_WISHLIST = "wishlist_items";
 
 const FALLBACK_KEY = "tripmeter_os_fallback_v1";
 
@@ -25,6 +38,11 @@ interface FallbackStore {
   fuelLogs: Record<string, FuelLog>;
   pdiSnapshots: Record<string, PdiSnapshot>;
   outbox: Record<string, SyncOutboxItem>;
+  serviceItems?: Record<string, ServiceItem>;
+  serviceVisits?: Record<string, ServiceVisit>;
+  expenses?: Record<string, Expense>;
+  documents?: Record<string, DocumentRecord>;
+  wishlistItems?: Record<string, WishlistItem>;
 }
 
 function hasIndexedDb(): boolean {
@@ -58,10 +76,6 @@ function generateUuid(): string {
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-function createId(_prefix: string): string {
-  return generateUuid();
-}
-
 function normalizeUuid(id: string, remap: Map<string, string>): string {
   if (UUID_REGEX.test(id)) return id;
   const existing = remap.get(id);
@@ -71,36 +85,29 @@ function normalizeUuid(id: string, remap: Map<string, string>): string {
   return fresh;
 }
 
+function emptyFallback(): FallbackStore {
+  return {
+    profile: null,
+    bikes: {},
+    fuelLogs: {},
+    pdiSnapshots: {},
+    outbox: {},
+    serviceItems: {},
+    serviceVisits: {},
+    expenses: {},
+    documents: {},
+    wishlistItems: {},
+  };
+}
+
 function readFallback(): FallbackStore {
-  if (typeof window === "undefined") {
-    return {
-      profile: null,
-      bikes: {},
-      fuelLogs: {},
-      pdiSnapshots: {},
-      outbox: {},
-    };
-  }
+  if (typeof window === "undefined") return emptyFallback();
   try {
     const raw = window.localStorage.getItem(FALLBACK_KEY);
-    if (!raw) {
-      return {
-        profile: null,
-        bikes: {},
-        fuelLogs: {},
-        pdiSnapshots: {},
-        outbox: {},
-      };
-    }
-    return JSON.parse(raw) as FallbackStore;
+    if (!raw) return emptyFallback();
+    return { ...emptyFallback(), ...(JSON.parse(raw) as FallbackStore) };
   } catch {
-    return {
-      profile: null,
-      bikes: {},
-      fuelLogs: {},
-      pdiSnapshots: {},
-      outbox: {},
-    };
+    return emptyFallback();
   }
 }
 
@@ -110,6 +117,13 @@ function writeFallback(data: FallbackStore): void {
     window.localStorage.setItem(FALLBACK_KEY, JSON.stringify(data));
   } catch {
     // Storage quota exceeded
+  }
+}
+
+function ensureBikeIndexedStore(db: IDBDatabase, name: string) {
+  if (!db.objectStoreNames.contains(name)) {
+    const store = db.createObjectStore(name, { keyPath: "id" });
+    store.createIndex("by_bike_id", "bikeId", { unique: false });
   }
 }
 
@@ -129,18 +143,13 @@ function openOsDb(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains(STORE_BIKES)) {
         db.createObjectStore(STORE_BIKES, { keyPath: "id" });
       }
-      if (!db.objectStoreNames.contains(STORE_FUEL_LOGS)) {
-        const fuelStore = db.createObjectStore(STORE_FUEL_LOGS, {
-          keyPath: "id",
-        });
-        fuelStore.createIndex("by_bike_id", "bikeId", { unique: false });
-      }
-      if (!db.objectStoreNames.contains(STORE_PDI_SNAPSHOTS)) {
-        const snapStore = db.createObjectStore(STORE_PDI_SNAPSHOTS, {
-          keyPath: "id",
-        });
-        snapStore.createIndex("by_bike_id", "bikeId", { unique: false });
-      }
+      ensureBikeIndexedStore(db, STORE_FUEL_LOGS);
+      ensureBikeIndexedStore(db, STORE_PDI_SNAPSHOTS);
+      ensureBikeIndexedStore(db, STORE_SERVICE_ITEMS);
+      ensureBikeIndexedStore(db, STORE_SERVICE_VISITS);
+      ensureBikeIndexedStore(db, STORE_EXPENSES);
+      ensureBikeIndexedStore(db, STORE_DOCUMENTS);
+      ensureBikeIndexedStore(db, STORE_WISHLIST);
       if (!db.objectStoreNames.contains(STORE_OUTBOX)) {
         db.createObjectStore(STORE_OUTBOX, { keyPath: "id" });
       }
@@ -195,6 +204,31 @@ async function idbDelete(storeName: string, key: string): Promise<void> {
   });
 }
 
+async function getRawAll<T>(
+  storeName: string,
+  fallbackMap: (fb: FallbackStore) => Record<string, T>,
+): Promise<T[]> {
+  try {
+    return await idbGetAll<T>(storeName);
+  } catch {
+    return Object.values(fallbackMap(readFallback()));
+  }
+}
+
+async function putRaw<T>(
+  storeName: string,
+  item: T,
+  fallbackWriter: (fb: FallbackStore) => void,
+): Promise<void> {
+  try {
+    await idbPut(storeName, item);
+  } catch {
+    const fb = readFallback();
+    fallbackWriter(fb);
+    writeFallback(fb);
+  }
+}
+
 async function enqueueOutbox(
   entityType: SyncEntityType,
   entityId: string,
@@ -210,51 +244,117 @@ async function enqueueOutbox(
     createdAt: Date.now(),
     retryCount: 0,
   };
-  try {
-    await idbPut(STORE_OUTBOX, item);
-  } catch {
-    const fb = readFallback();
+  await putRaw(STORE_OUTBOX, item, (fb) => {
     fb.outbox[item.id] = item;
-    writeFallback(fb);
+  });
+}
+
+interface BaseBikeEntity {
+  id: string;
+  bikeId: string;
+  userId: string;
+  createdAt: number;
+  updatedAt: number;
+  deletedAt?: number | null;
+}
+
+async function listBikeEntities<T extends BaseBikeEntity>(
+  storeName: string,
+  fallbackMap: (fb: FallbackStore) => Record<string, T>,
+  bikeId?: string,
+): Promise<T[]> {
+  const all = await getRawAll<T>(storeName, fallbackMap);
+  return all.filter(
+    (item) => !item.deletedAt && (!bikeId || item.bikeId === bikeId),
+  );
+}
+
+async function saveBikeEntity<T extends BaseBikeEntity>(
+  storeName: string,
+  entityType: SyncEntityType,
+  fallbackMap: (fb: FallbackStore) => Record<string, T>,
+  input: Omit<T, "id" | "userId" | "createdAt" | "updatedAt"> & {
+    id?: string;
+    createdAt?: number;
+  },
+): Promise<T> {
+  const profile = await ensureGuestProfile();
+  const now = Date.now();
+  let existing: T | null = null;
+  if (input.id) {
+    try {
+      existing = await idbGet<T>(storeName, input.id);
+    } catch {
+      existing = fallbackMap(readFallback())[input.id] || null;
+    }
   }
+
+  const record = {
+    ...input,
+    id: input.id || generateUuid(),
+    userId: profile.id,
+    createdAt: existing?.createdAt ?? input.createdAt ?? now,
+    updatedAt: now,
+    deletedAt: null,
+  } as T;
+
+  await putRaw(storeName, record, (fb) => {
+    fallbackMap(fb)[record.id] = record;
+  });
+  await enqueueOutbox(entityType, record.id, "upsert", record);
+  return record;
+}
+
+async function deleteBikeEntity<T extends BaseBikeEntity>(
+  storeName: string,
+  entityType: SyncEntityType,
+  fallbackMap: (fb: FallbackStore) => Record<string, T>,
+  id: string,
+): Promise<void> {
+  let existing: T | null = null;
+  try {
+    existing = await idbGet<T>(storeName, id);
+  } catch {
+    existing = fallbackMap(readFallback())[id] || null;
+  }
+  if (!existing) return;
+
+  const tombstoned: T = {
+    ...existing,
+    deletedAt: Date.now(),
+    updatedAt: Date.now(),
+  };
+
+  await putRaw(storeName, tombstoned, (fb) => {
+    fallbackMap(fb)[id] = tombstoned;
+  });
+  await enqueueOutbox(entityType, id, "delete", {
+    id,
+    deletedAt: tombstoned.deletedAt,
+  });
 }
 
 export async function ensureGuestProfile(): Promise<UserProfile> {
   const now = Date.now();
-  try {
-    const profiles = await idbGetAll<UserProfile>(STORE_PROFILE);
-    if (profiles.length > 0) {
-      return profiles[0];
-    }
-    const guest: UserProfile = {
-      id: createId("guest"),
-      displayName: "Rider",
-      currency: "INR",
-      distanceUnit: "km",
-      volumeUnit: "L",
-      accountMode: "guest",
-      createdAt: now,
-      updatedAt: now,
-    };
-    await idbPut(STORE_PROFILE, guest);
-    return guest;
-  } catch {
-    const fb = readFallback();
-    if (fb.profile) return fb.profile;
-    const guest: UserProfile = {
-      id: createId("guest"),
-      displayName: "Rider",
-      currency: "INR",
-      distanceUnit: "km",
-      volumeUnit: "L",
-      accountMode: "guest",
-      createdAt: now,
-      updatedAt: now,
-    };
+  const existing = await getRawAll<UserProfile>(STORE_PROFILE, (fb) =>
+    fb.profile ? { [fb.profile.id]: fb.profile } : {},
+  );
+  if (existing.length > 0) return existing[0];
+
+  const guest: UserProfile = {
+    id: generateUuid(),
+    displayName: "Rider",
+    currency: "INR",
+    distanceUnit: "km",
+    volumeUnit: "L",
+    accountMode: "guest",
+    createdAt: now,
+    updatedAt: now,
+  };
+  await putRaw(STORE_PROFILE, guest, (fb) => {
     fb.profile = guest;
-    writeFallback(fb);
-    return guest;
-  }
+  });
+  return guest;
 }
 
 export async function updateUserProfile(
@@ -266,24 +366,15 @@ export async function updateUserProfile(
     ...patch,
     updatedAt: Date.now(),
   };
-  try {
-    await idbPut(STORE_PROFILE, updated);
-  } catch {
-    const fb = readFallback();
+  await putRaw(STORE_PROFILE, updated, (fb) => {
     fb.profile = updated;
-    writeFallback(fb);
-  }
+  });
   await enqueueOutbox("profile", updated.id, "upsert", updated);
   return updated;
 }
 
 export async function listBikes(includeArchived = false): Promise<Bike[]> {
-  let bikes: Bike[] = [];
-  try {
-    bikes = await idbGetAll<Bike>(STORE_BIKES);
-  } catch {
-    bikes = Object.values(readFallback().bikes);
-  }
+  const bikes = await getRawAll<Bike>(STORE_BIKES, (fb) => fb.bikes);
   return bikes
     .filter((b) => !b.deletedAt && (includeArchived || b.status === "active"))
     .sort((a, b) => b.createdAt - a.createdAt);
@@ -311,21 +402,16 @@ export async function saveBike(
 
   const bike: Bike = {
     ...input,
-    id: input.id || createId("bike"),
+    id: input.id || generateUuid(),
     userId: profile.id,
     createdAt: existing?.createdAt ?? input.createdAt ?? now,
     updatedAt: now,
     deletedAt: null,
   };
 
-  try {
-    await idbPut(STORE_BIKES, bike);
-  } catch {
-    const fb = readFallback();
+  await putRaw(STORE_BIKES, bike, (fb) => {
     fb.bikes[bike.id] = bike;
-    writeFallback(fb);
-  }
-
+  });
   await enqueueOutbox("bike", bike.id, "upsert", bike);
 
   if (!profile.activeBikeId && bike.status === "active") {
@@ -345,14 +431,9 @@ export async function deleteBike(id: string): Promise<void> {
     updatedAt: Date.now(),
   };
 
-  try {
-    await idbPut(STORE_BIKES, tombstoned);
-  } catch {
-    const fb = readFallback();
+  await putRaw(STORE_BIKES, tombstoned, (fb) => {
     fb.bikes[id] = tombstoned;
-    writeFallback(fb);
-  }
-
+  });
   await enqueueOutbox("bike", id, "delete", {
     id,
     deletedAt: tombstoned.deletedAt,
@@ -365,16 +446,55 @@ export async function deleteBike(id: string): Promise<void> {
   }
 }
 
-export async function listFuelLogs(bikeId?: string): Promise<FuelLog[]> {
-  let logs: FuelLog[] = [];
-  try {
-    logs = await idbGetAll<FuelLog>(STORE_FUEL_LOGS);
-  } catch {
-    logs = Object.values(readFallback().fuelLogs);
+async function syncLinkedExpense(params: {
+  bikeId: string;
+  source: ExpenseSource;
+  sourceId: string;
+  category: ExpenseCategory;
+  amount: number;
+  spentAt: number;
+  odometerKm?: number;
+  note?: string;
+  receiptPhotoDataUrl?: string;
+}): Promise<void> {
+  const existing = (await listExpenses(params.bikeId)).find(
+    (e) => e.source === params.source && e.sourceId === params.sourceId,
+  );
+  await saveExpense({
+    id: existing?.id,
+    createdAt: existing?.createdAt,
+    bikeId: params.bikeId,
+    spentAt: params.spentAt,
+    odometerKm: params.odometerKm,
+    category: params.category,
+    amount: params.amount,
+    note: params.note,
+    receiptPhotoDataUrl: params.receiptPhotoDataUrl,
+    source: params.source,
+    sourceId: params.sourceId,
+  });
+}
+
+async function deleteLinkedExpense(
+  source: ExpenseSource,
+  sourceId: string,
+): Promise<void> {
+  const all = await listExpenses();
+  const match = all.find((e) => e.source === source && e.sourceId === sourceId);
+  if (match) {
+    await deleteExpense(match.id);
   }
-  return logs
-    .filter((l) => !l.deletedAt && (!bikeId || l.bikeId === bikeId))
-    .sort((a, b) => b.odometerKm - a.odometerKm || b.loggedAt - a.loggedAt);
+}
+
+export async function listFuelLogs(bikeId?: string): Promise<FuelLog[]> {
+  const list = await listBikeEntities<FuelLog>(
+    STORE_FUEL_LOGS,
+    (fb) => fb.fuelLogs,
+    bikeId,
+  );
+  return list.sort(
+    (a, b) => b.odometerKm - a.odometerKm || b.loggedAt - a.loggedAt,
+  );
 }
 
 export async function saveFuelLog(
@@ -383,65 +503,356 @@ export async function saveFuelLog(
     createdAt?: number;
   },
 ): Promise<FuelLog> {
-  const profile = await ensureGuestProfile();
-  const now = Date.now();
-  let existing: FuelLog | null = null;
-  if (input.id) {
-    try {
-      existing = await idbGet<FuelLog>(STORE_FUEL_LOGS, input.id);
-    } catch {
-      existing = readFallback().fuelLogs[input.id] || null;
-    }
-  }
+  const log = await saveBikeEntity<FuelLog>(
+    STORE_FUEL_LOGS,
+    "fuel_log",
+    (fb) => fb.fuelLogs,
+    input,
+  );
 
-  const log: FuelLog = {
-    ...input,
-    id: input.id || createId("fuel"),
-    userId: profile.id,
-    createdAt: existing?.createdAt ?? input.createdAt ?? now,
-    updatedAt: now,
-    deletedAt: null,
-  };
+  await syncLinkedExpense({
+    bikeId: log.bikeId,
+    source: "fuel",
+    sourceId: log.id,
+    category: "fuel",
+    amount: log.totalCost,
+    spentAt: log.loggedAt,
+    odometerKm: log.odometerKm,
+    note: `${log.litres} L @ ${log.pricePerLitre}/L${log.stationName ? ` · ${log.stationName}` : ""}`,
+  });
 
-  try {
-    await idbPut(STORE_FUEL_LOGS, log);
-  } catch {
-    const fb = readFallback();
-    fb.fuelLogs[log.id] = log;
-    writeFallback(fb);
-  }
-
-  await enqueueOutbox("fuel_log", log.id, "upsert", log);
   return log;
 }
 
 export async function deleteFuelLog(id: string): Promise<void> {
-  let existing: FuelLog | null = null;
-  try {
-    existing = await idbGet<FuelLog>(STORE_FUEL_LOGS, id);
-  } catch {
-    existing = readFallback().fuelLogs[id] || null;
-  }
-  if (!existing) return;
-
-  const tombstoned: FuelLog = {
-    ...existing,
-    deletedAt: Date.now(),
-    updatedAt: Date.now(),
-  };
-
-  try {
-    await idbPut(STORE_FUEL_LOGS, tombstoned);
-  } catch {
-    const fb = readFallback();
-    fb.fuelLogs[id] = tombstoned;
-    writeFallback(fb);
-  }
-
-  await enqueueOutbox("fuel_log", id, "delete", {
+  await deleteBikeEntity<FuelLog>(
+    STORE_FUEL_LOGS,
+    "fuel_log",
+    (fb) => fb.fuelLogs,
     id,
-    deletedAt: tombstoned.deletedAt,
+  );
+  await deleteLinkedExpense("fuel", id);
+}
+
+export async function listServiceItems(
+  bikeId?: string,
+): Promise<ServiceItem[]> {
+  const list = await listBikeEntities<ServiceItem>(
+    STORE_SERVICE_ITEMS,
+    (fb) => {
+      fb.serviceItems = fb.serviceItems || {};
+      return fb.serviceItems;
+    },
+    bikeId,
+  );
+  return list.sort((a, b) => a.createdAt - b.createdAt);
+}
+
+export async function saveServiceItem(
+  input: Omit<ServiceItem, "id" | "userId" | "createdAt" | "updatedAt"> & {
+    id?: string;
+    createdAt?: number;
+  },
+): Promise<ServiceItem> {
+  return saveBikeEntity<ServiceItem>(
+    STORE_SERVICE_ITEMS,
+    "service_item",
+    (fb) => {
+      fb.serviceItems = fb.serviceItems || {};
+      return fb.serviceItems;
+    },
+    input,
+  );
+}
+
+export async function deleteServiceItem(id: string): Promise<void> {
+  return deleteBikeEntity<ServiceItem>(
+    STORE_SERVICE_ITEMS,
+    "service_item",
+    (fb) => {
+      fb.serviceItems = fb.serviceItems || {};
+      return fb.serviceItems;
+    },
+    id,
+  );
+}
+
+export async function seedDefaultServiceItems(
+  bike: Bike,
+  firstFreeServiceNote?: string,
+): Promise<ServiceItem[]> {
+  const existing = await listServiceItems(bike.id);
+  if (existing.length > 0) return existing;
+
+  const templates = buildDefaultServiceTemplates(bike, firstFreeServiceNote);
+  const created: ServiceItem[] = [];
+  for (const tpl of templates) {
+    created.push(
+      await saveServiceItem({
+        bikeId: bike.id,
+        name: tpl.name,
+        intervalKm: tpl.intervalKm,
+        intervalDays: tpl.intervalDays,
+        lastDoneOdometerKm: tpl.lastDoneOdometerKm,
+        lastDoneDate: tpl.lastDoneDate,
+      }),
+    );
+  }
+  return created;
+}
+
+export async function listServiceVisits(
+  bikeId?: string,
+): Promise<ServiceVisit[]> {
+  const list = await listBikeEntities<ServiceVisit>(
+    STORE_SERVICE_VISITS,
+    (fb) => {
+      fb.serviceVisits = fb.serviceVisits || {};
+      return fb.serviceVisits;
+    },
+    bikeId,
+  );
+  return list.sort(
+    (a, b) =>
+      b.odometerKm - a.odometerKm || b.visitDate.localeCompare(a.visitDate),
+  );
+}
+
+export async function saveServiceVisit(
+  input: Omit<ServiceVisit, "id" | "userId" | "createdAt" | "updatedAt"> & {
+    id?: string;
+    createdAt?: number;
+  },
+): Promise<ServiceVisit> {
+  const visit = await saveBikeEntity<ServiceVisit>(
+    STORE_SERVICE_VISITS,
+    "service_visit",
+    (fb) => {
+      fb.serviceVisits = fb.serviceVisits || {};
+      return fb.serviceVisits;
+    },
+    input,
+  );
+
+  const items = await listServiceItems(visit.bikeId);
+  for (const item of items) {
+    if (visit.itemsDone.includes(item.id)) {
+      await saveServiceItem({
+        ...item,
+        lastDoneOdometerKm: Math.max(
+          item.lastDoneOdometerKm ?? 0,
+          visit.odometerKm,
+        ),
+        lastDoneDate: visit.visitDate,
+      });
+    }
+  }
+
+  const spentAt = new Date(visit.visitDate).getTime() || Date.now();
+  await syncLinkedExpense({
+    bikeId: visit.bikeId,
+    source: "service",
+    sourceId: visit.id,
+    category: "service",
+    amount: visit.totalCost,
+    spentAt,
+    odometerKm: visit.odometerKm,
+    note: visit.workshopName
+      ? `Service at ${visit.workshopName}`
+      : "Service visit",
+    receiptPhotoDataUrl: visit.billPhotoDataUrl,
   });
+
+  return visit;
+}
+
+export async function deleteServiceVisit(id: string): Promise<void> {
+  await deleteBikeEntity<ServiceVisit>(
+    STORE_SERVICE_VISITS,
+    "service_visit",
+    (fb) => {
+      fb.serviceVisits = fb.serviceVisits || {};
+      return fb.serviceVisits;
+    },
+    id,
+  );
+  await deleteLinkedExpense("service", id);
+}
+
+export async function listExpenses(bikeId?: string): Promise<Expense[]> {
+  const list = await listBikeEntities<Expense>(
+    STORE_EXPENSES,
+    (fb) => {
+      fb.expenses = fb.expenses || {};
+      return fb.expenses;
+    },
+    bikeId,
+  );
+  return list.sort((a, b) => b.spentAt - a.spentAt);
+}
+
+export async function saveExpense(
+  input: Omit<Expense, "id" | "userId" | "createdAt" | "updatedAt"> & {
+    id?: string;
+    createdAt?: number;
+  },
+): Promise<Expense> {
+  return saveBikeEntity<Expense>(
+    STORE_EXPENSES,
+    "expense",
+    (fb) => {
+      fb.expenses = fb.expenses || {};
+      return fb.expenses;
+    },
+    input,
+  );
+}
+
+export async function deleteExpense(id: string): Promise<void> {
+  return deleteBikeEntity<Expense>(
+    STORE_EXPENSES,
+    "expense",
+    (fb) => {
+      fb.expenses = fb.expenses || {};
+      return fb.expenses;
+    },
+    id,
+  );
+}
+
+export async function backfillFuelExpenses(bikeId: string): Promise<void> {
+  const [logs, expenses] = await Promise.all([
+    listFuelLogs(bikeId),
+    listExpenses(bikeId),
+  ]);
+  const linkedFuelIds = new Set(
+    expenses
+      .filter((e) => e.source === "fuel" && e.sourceId)
+      .map((e) => e.sourceId as string),
+  );
+  for (const log of logs) {
+    if (!linkedFuelIds.has(log.id)) {
+      await syncLinkedExpense({
+        bikeId: log.bikeId,
+        source: "fuel",
+        sourceId: log.id,
+        category: "fuel",
+        amount: log.totalCost,
+        spentAt: log.loggedAt,
+        odometerKm: log.odometerKm,
+        note: `${log.litres} L @ ${log.pricePerLitre}/L${log.stationName ? ` · ${log.stationName}` : ""}`,
+      });
+    }
+  }
+}
+
+export async function listDocuments(
+  bikeId?: string,
+): Promise<DocumentRecord[]> {
+  const list = await listBikeEntities<DocumentRecord>(
+    STORE_DOCUMENTS,
+    (fb) => {
+      fb.documents = fb.documents || {};
+      return fb.documents;
+    },
+    bikeId,
+  );
+  return list.sort((a, b) =>
+    (a.expiryDate || "9999-12-31").localeCompare(b.expiryDate || "9999-12-31"),
+  );
+}
+
+export async function saveDocument(
+  input: Omit<DocumentRecord, "id" | "userId" | "createdAt" | "updatedAt"> & {
+    id?: string;
+    createdAt?: number;
+  },
+): Promise<DocumentRecord> {
+  return saveBikeEntity<DocumentRecord>(
+    STORE_DOCUMENTS,
+    "document",
+    (fb) => {
+      fb.documents = fb.documents || {};
+      return fb.documents;
+    },
+    input,
+  );
+}
+
+export async function deleteDocument(id: string): Promise<void> {
+  return deleteBikeEntity<DocumentRecord>(
+    STORE_DOCUMENTS,
+    "document",
+    (fb) => {
+      fb.documents = fb.documents || {};
+      return fb.documents;
+    },
+    id,
+  );
+}
+
+export async function listWishlistItems(
+  bikeId?: string,
+): Promise<WishlistItem[]> {
+  const list = await listBikeEntities<WishlistItem>(
+    STORE_WISHLIST,
+    (fb) => {
+      fb.wishlistItems = fb.wishlistItems || {};
+      return fb.wishlistItems;
+    },
+    bikeId,
+  );
+  return list.sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
+export async function saveWishlistItem(
+  input: Omit<WishlistItem, "id" | "userId" | "createdAt" | "updatedAt"> & {
+    id?: string;
+    createdAt?: number;
+  },
+): Promise<WishlistItem> {
+  const item = await saveBikeEntity<WishlistItem>(
+    STORE_WISHLIST,
+    "wishlist_item",
+    (fb) => {
+      fb.wishlistItems = fb.wishlistItems || {};
+      return fb.wishlistItems;
+    },
+    input,
+  );
+
+  if (
+    (item.status === "bought" || item.status === "installed") &&
+    item.actualPrice &&
+    item.actualPrice > 0
+  ) {
+    await syncLinkedExpense({
+      bikeId: item.bikeId,
+      source: "wishlist",
+      sourceId: item.id,
+      category: "accessories",
+      amount: item.actualPrice,
+      spentAt: Date.now(),
+      note: item.name,
+    });
+  } else if (item.status === "wishlist" || item.status === "ordered") {
+    await deleteLinkedExpense("wishlist", item.id);
+  }
+
+  return item;
+}
+
+export async function deleteWishlistItem(id: string): Promise<void> {
+  await deleteBikeEntity<WishlistItem>(
+    STORE_WISHLIST,
+    "wishlist_item",
+    (fb) => {
+      fb.wishlistItems = fb.wishlistItems || {};
+      return fb.wishlistItems;
+    },
+    id,
+  );
+  await deleteLinkedExpense("wishlist", id);
 }
 
 export async function savePdiSnapshot(
@@ -450,19 +861,14 @@ export async function savePdiSnapshot(
   const profile = await ensureGuestProfile();
   const snapshot: PdiSnapshot = {
     ...input,
-    id: input.id || createId("pdisnap"),
+    id: input.id || generateUuid(),
     userId: profile.id,
     updatedAt: Date.now(),
   };
 
-  try {
-    await idbPut(STORE_PDI_SNAPSHOTS, snapshot);
-  } catch {
-    const fb = readFallback();
+  await putRaw(STORE_PDI_SNAPSHOTS, snapshot, (fb) => {
     fb.pdiSnapshots[snapshot.id] = snapshot;
-    writeFallback(fb);
-  }
-
+  });
   await enqueueOutbox("pdi_snapshot", snapshot.id, "upsert", snapshot);
   return snapshot;
 }
@@ -470,23 +876,17 @@ export async function savePdiSnapshot(
 export async function listPdiSnapshots(
   bikeId?: string,
 ): Promise<PdiSnapshot[]> {
-  let snaps: PdiSnapshot[] = [];
-  try {
-    snaps = await idbGetAll<PdiSnapshot>(STORE_PDI_SNAPSHOTS);
-  } catch {
-    snaps = Object.values(readFallback().pdiSnapshots);
-  }
+  const snaps = await getRawAll<PdiSnapshot>(
+    STORE_PDI_SNAPSHOTS,
+    (fb) => fb.pdiSnapshots,
+  );
   return snaps
     .filter((s) => !bikeId || s.bikeId === bikeId)
     .sort((a, b) => b.completedAt - a.completedAt);
 }
 
 export async function listSyncOutbox(): Promise<SyncOutboxItem[]> {
-  try {
-    return await idbGetAll<SyncOutboxItem>(STORE_OUTBOX);
-  } catch {
-    return Object.values(readFallback().outbox);
-  }
+  return getRawAll<SyncOutboxItem>(STORE_OUTBOX, (fb) => fb.outbox);
 }
 
 export async function removeSyncOutboxItem(id: string): Promise<void> {
@@ -502,37 +902,46 @@ export async function removeSyncOutboxItem(id: string): Promise<void> {
 export async function updateSyncOutboxItem(
   item: SyncOutboxItem,
 ): Promise<void> {
-  try {
-    await idbPut(STORE_OUTBOX, item);
-  } catch {
-    const fb = readFallback();
+  await putRaw(STORE_OUTBOX, item, (fb) => {
     fb.outbox[item.id] = item;
-    writeFallback(fb);
-  }
+  });
 }
 
-async function getRawAll<T>(
+async function claimStoreRecords<T extends BaseBikeEntity>(
   storeName: string,
-  fallbackSelector: (fb: FallbackStore) => Record<string, T>,
-): Promise<T[]> {
-  try {
-    return await idbGetAll<T>(storeName);
-  } catch {
-    return Object.values(fallbackSelector(readFallback()));
-  }
-}
-
-async function putRaw<T>(
-  storeName: string,
-  item: T,
-  fallbackWriter: (fb: FallbackStore) => void,
+  entityType: SyncEntityType,
+  fallbackMap: (fb: FallbackStore) => Record<string, T>,
+  cloudUserId: string,
+  idRemap: Map<string, string>,
 ): Promise<void> {
-  try {
-    await idbPut(storeName, item);
-  } catch {
-    const fb = readFallback();
-    fallbackWriter(fb);
-    writeFallback(fb);
+  const records = await getRawAll<T>(storeName, fallbackMap);
+  for (const record of records) {
+    const nextId = normalizeUuid(record.id, idRemap);
+    const nextBikeId = normalizeUuid(record.bikeId, idRemap);
+    const updated: T = {
+      ...record,
+      id: nextId,
+      bikeId: nextBikeId,
+      userId: cloudUserId,
+    };
+    if (nextId !== record.id) {
+      try {
+        await idbDelete(storeName, record.id);
+      } catch {
+        const fb = readFallback();
+        delete fallbackMap(fb)[record.id];
+        writeFallback(fb);
+      }
+    }
+    await putRaw(storeName, updated, (fb) => {
+      fallbackMap(fb)[updated.id] = updated;
+    });
+    await enqueueOutbox(
+      entityType,
+      updated.id,
+      updated.deletedAt ? "delete" : "upsert",
+      updated,
+    );
   }
 }
 
@@ -546,15 +955,6 @@ export async function claimGuestWorkspaceForCloudUser(
   const now = Date.now();
 
   const allBikes = await getRawAll<Bike>(STORE_BIKES, (fb) => fb.bikes);
-  const allLogs = await getRawAll<FuelLog>(
-    STORE_FUEL_LOGS,
-    (fb) => fb.fuelLogs,
-  );
-  const allSnaps = await getRawAll<PdiSnapshot>(
-    STORE_PDI_SNAPSHOTS,
-    (fb) => fb.pdiSnapshots,
-  );
-
   for (const bike of allBikes) {
     const nextBikeId = normalizeUuid(bike.id, idRemap);
     const updatedBike: Bike = {
@@ -582,35 +982,68 @@ export async function claimGuestWorkspaceForCloudUser(
     );
   }
 
-  for (const log of allLogs) {
-    const nextLogId = normalizeUuid(log.id, idRemap);
-    const nextBikeId = normalizeUuid(log.bikeId, idRemap);
-    const updatedLog: FuelLog = {
-      ...log,
-      id: nextLogId,
-      bikeId: nextBikeId,
-      userId: cloudUserId,
-    };
-    if (nextLogId !== log.id) {
-      try {
-        await idbDelete(STORE_FUEL_LOGS, log.id);
-      } catch {
-        const fb = readFallback();
-        delete fb.fuelLogs[log.id];
-        writeFallback(fb);
-      }
-    }
-    await putRaw(STORE_FUEL_LOGS, updatedLog, (fb) => {
-      fb.fuelLogs[updatedLog.id] = updatedLog;
-    });
-    await enqueueOutbox(
-      "fuel_log",
-      updatedLog.id,
-      updatedLog.deletedAt ? "delete" : "upsert",
-      updatedLog,
-    );
-  }
+  await claimStoreRecords<FuelLog>(
+    STORE_FUEL_LOGS,
+    "fuel_log",
+    (fb) => fb.fuelLogs,
+    cloudUserId,
+    idRemap,
+  );
+  await claimStoreRecords<ServiceItem>(
+    STORE_SERVICE_ITEMS,
+    "service_item",
+    (fb) => {
+      fb.serviceItems = fb.serviceItems || {};
+      return fb.serviceItems;
+    },
+    cloudUserId,
+    idRemap,
+  );
+  await claimStoreRecords<ServiceVisit>(
+    STORE_SERVICE_VISITS,
+    "service_visit",
+    (fb) => {
+      fb.serviceVisits = fb.serviceVisits || {};
+      return fb.serviceVisits;
+    },
+    cloudUserId,
+    idRemap,
+  );
+  await claimStoreRecords<Expense>(
+    STORE_EXPENSES,
+    "expense",
+    (fb) => {
+      fb.expenses = fb.expenses || {};
+      return fb.expenses;
+    },
+    cloudUserId,
+    idRemap,
+  );
+  await claimStoreRecords<DocumentRecord>(
+    STORE_DOCUMENTS,
+    "document",
+    (fb) => {
+      fb.documents = fb.documents || {};
+      return fb.documents;
+    },
+    cloudUserId,
+    idRemap,
+  );
+  await claimStoreRecords<WishlistItem>(
+    STORE_WISHLIST,
+    "wishlist_item",
+    (fb) => {
+      fb.wishlistItems = fb.wishlistItems || {};
+      return fb.wishlistItems;
+    },
+    cloudUserId,
+    idRemap,
+  );
 
+  const allSnaps = await getRawAll<PdiSnapshot>(
+    STORE_PDI_SNAPSHOTS,
+    (fb) => fb.pdiSnapshots,
+  );
   for (const snap of allSnaps) {
     const nextSnapId = normalizeUuid(snap.id, idRemap);
     const nextBikeId = normalizeUuid(snap.bikeId, idRemap);
@@ -667,53 +1100,93 @@ export async function claimGuestWorkspaceForCloudUser(
   return syncedProfile;
 }
 
+async function mergeEntityList<T extends { id: string; updatedAt: number }>(
+  storeName: string,
+  fallbackMap: (fb: FallbackStore) => Record<string, T>,
+  remotes: T[],
+): Promise<void> {
+  if (remotes.length === 0) return;
+  const locals = await getRawAll<T>(storeName, fallbackMap);
+  const localMap = new Map(locals.map((item) => [item.id, item]));
+  for (const remote of remotes) {
+    const local = localMap.get(remote.id);
+    if (!local || remote.updatedAt > local.updatedAt) {
+      await putRaw(storeName, remote, (fb) => {
+        fallbackMap(fb)[remote.id] = remote;
+      });
+    }
+  }
+}
+
 export async function mergeCloudRecords(params: {
   remoteProfile?: UserProfile | null;
   remoteBikes: Bike[];
   remoteFuelLogs: FuelLog[];
   remoteSnapshots: PdiSnapshot[];
+  remoteServiceItems?: ServiceItem[];
+  remoteServiceVisits?: ServiceVisit[];
+  remoteExpenses?: Expense[];
+  remoteDocuments?: DocumentRecord[];
+  remoteWishlistItems?: WishlistItem[];
   syncedAtMs: number;
 }): Promise<void> {
   const localProfile = await ensureGuestProfile();
-  const localBikes = await getRawAll<Bike>(STORE_BIKES, (fb) => fb.bikes);
-  const localLogs = await getRawAll<FuelLog>(
+
+  await mergeEntityList<Bike>(
+    STORE_BIKES,
+    (fb) => fb.bikes,
+    params.remoteBikes,
+  );
+  await mergeEntityList<FuelLog>(
     STORE_FUEL_LOGS,
     (fb) => fb.fuelLogs,
+    params.remoteFuelLogs,
   );
-  const localSnaps = await getRawAll<PdiSnapshot>(
+  await mergeEntityList<PdiSnapshot>(
     STORE_PDI_SNAPSHOTS,
     (fb) => fb.pdiSnapshots,
+    params.remoteSnapshots,
   );
-
-  const bikeMap = new Map(localBikes.map((b) => [b.id, b]));
-  for (const remote of params.remoteBikes) {
-    const local = bikeMap.get(remote.id);
-    if (!local || remote.updatedAt > local.updatedAt) {
-      await putRaw(STORE_BIKES, remote, (fb) => {
-        fb.bikes[remote.id] = remote;
-      });
-    }
-  }
-
-  const logMap = new Map(localLogs.map((l) => [l.id, l]));
-  for (const remote of params.remoteFuelLogs) {
-    const local = logMap.get(remote.id);
-    if (!local || remote.updatedAt > local.updatedAt) {
-      await putRaw(STORE_FUEL_LOGS, remote, (fb) => {
-        fb.fuelLogs[remote.id] = remote;
-      });
-    }
-  }
-
-  const snapMap = new Map(localSnaps.map((s) => [s.id, s]));
-  for (const remote of params.remoteSnapshots) {
-    const local = snapMap.get(remote.id);
-    if (!local || remote.updatedAt > local.updatedAt) {
-      await putRaw(STORE_PDI_SNAPSHOTS, remote, (fb) => {
-        fb.pdiSnapshots[remote.id] = remote;
-      });
-    }
-  }
+  await mergeEntityList<ServiceItem>(
+    STORE_SERVICE_ITEMS,
+    (fb) => {
+      fb.serviceItems = fb.serviceItems || {};
+      return fb.serviceItems;
+    },
+    params.remoteServiceItems || [],
+  );
+  await mergeEntityList<ServiceVisit>(
+    STORE_SERVICE_VISITS,
+    (fb) => {
+      fb.serviceVisits = fb.serviceVisits || {};
+      return fb.serviceVisits;
+    },
+    params.remoteServiceVisits || [],
+  );
+  await mergeEntityList<Expense>(
+    STORE_EXPENSES,
+    (fb) => {
+      fb.expenses = fb.expenses || {};
+      return fb.expenses;
+    },
+    params.remoteExpenses || [],
+  );
+  await mergeEntityList<DocumentRecord>(
+    STORE_DOCUMENTS,
+    (fb) => {
+      fb.documents = fb.documents || {};
+      return fb.documents;
+    },
+    params.remoteDocuments || [],
+  );
+  await mergeEntityList<WishlistItem>(
+    STORE_WISHLIST,
+    (fb) => {
+      fb.wishlistItems = fb.wishlistItems || {};
+      return fb.wishlistItems;
+    },
+    params.remoteWishlistItems || [],
+  );
 
   const mergedProfile: UserProfile =
     params.remoteProfile &&

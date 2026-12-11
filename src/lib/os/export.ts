@@ -1,32 +1,70 @@
+import { computeBikeStats } from "./stats";
 import {
   ensureGuestProfile,
   listBikes,
+  listDocuments,
+  listExpenses,
   listFuelLogs,
   listPdiSnapshots,
+  listServiceItems,
+  listServiceVisits,
+  listWishlistItems,
   saveBike,
+  saveDocument,
+  saveExpense,
   saveFuelLog,
   savePdiSnapshot,
+  saveServiceItem,
+  saveServiceVisit,
+  saveWishlistItem,
   updateUserProfile,
 } from "./storage";
-import { computeBikeStats } from "./stats";
-import type { Bike, FuelLog, GarageExportBundle } from "./types";
+import type { Bike, Expense, FuelLog, GarageExportBundle } from "./types";
 
 export async function buildGarageExportBundle(): Promise<GarageExportBundle> {
-  const [profile, bikes, fuelLogs, pdiSnapshots] = await Promise.all([
+  const [
+    profile,
+    bikes,
+    fuelLogs,
+    pdiSnapshots,
+    serviceItems,
+    serviceVisits,
+    expenses,
+    documents,
+    wishlistItems,
+  ] = await Promise.all([
     ensureGuestProfile(),
     listBikes(true),
     listFuelLogs(),
     listPdiSnapshots(),
+    listServiceItems(),
+    listServiceVisits(),
+    listExpenses(),
+    listDocuments(),
+    listWishlistItems(),
   ]);
 
   return {
-    version: 1,
+    version: 2,
     exportedAt: Date.now(),
     profile,
     bikes,
     fuelLogs,
     pdiSnapshots,
+    serviceItems,
+    serviceVisits,
+    expenses,
+    documents,
+    wishlistItems,
   };
+}
+
+function escapeCsv(val: string | number | boolean | undefined): string {
+  const str = val === undefined ? "" : String(val);
+  if (/[",\n]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
 }
 
 export function buildFuelCsv(bike: Bike, logs: FuelLog[]): string {
@@ -54,14 +92,6 @@ export function buildFuelCsv(bike: Bike, logs: FuelLog[]): string {
     "Notes",
   ].join(",");
 
-  const escapeCsv = (val: string | number | boolean | undefined): string => {
-    const str = val === undefined ? "" : String(val);
-    if (/[",\n]/.test(str)) {
-      return `"${str.replace(/"/g, '""')}"`;
-    }
-    return str;
-  };
-
   const rows = sorted.map((log) => {
     const seg = kmlByLogId.get(log.id);
     const dateStr = new Date(log.loggedAt).toISOString().split("T")[0];
@@ -86,12 +116,45 @@ export function buildFuelCsv(bike: Bike, logs: FuelLog[]): string {
   return [header, ...rows].join("\n");
 }
 
+export function buildExpensesCsv(bike: Bike, expenses: Expense[]): string {
+  const sorted = [...expenses]
+    .filter((e) => !e.deletedAt && e.bikeId === bike.id)
+    .sort((a, b) => a.spentAt - b.spentAt);
+
+  const header = [
+    "Date",
+    "Category",
+    "Amount",
+    "Odometer (km)",
+    "Source",
+    "Notes",
+  ].join(",");
+  const rows = sorted.map((exp) =>
+    [
+      new Date(exp.spentAt).toISOString().split("T")[0],
+      exp.category,
+      exp.amount,
+      exp.odometerKm ?? "",
+      exp.source,
+      exp.note || "",
+    ]
+      .map(escapeCsv)
+      .join(","),
+  );
+  return [header, ...rows].join("\n");
+}
+
 export async function importGarageBundle(jsonText: string): Promise<{
   bikesImported: number;
   fuelLogsImported: number;
+  expensesImported: number;
 }> {
   const parsed = JSON.parse(jsonText) as Partial<GarageExportBundle>;
-  if (!parsed || parsed.version !== 1 || !Array.isArray(parsed.bikes)) {
+  if (
+    !parsed ||
+    (parsed.version !== 1 && parsed.version !== 2) ||
+    !Array.isArray(parsed.bikes)
+  ) {
     throw new Error("Invalid tripmeter backup file.");
   }
 
@@ -128,7 +191,44 @@ export async function importGarageBundle(jsonText: string): Promise<{
     }
   }
 
-  return { bikesImported, fuelLogsImported };
+  if (Array.isArray(parsed.serviceItems)) {
+    for (const item of parsed.serviceItems) {
+      if (!item.id || !item.bikeId) continue;
+      await saveServiceItem(item);
+    }
+  }
+
+  if (Array.isArray(parsed.serviceVisits)) {
+    for (const visit of parsed.serviceVisits) {
+      if (!visit.id || !visit.bikeId) continue;
+      await saveServiceVisit(visit);
+    }
+  }
+
+  let expensesImported = 0;
+  if (Array.isArray(parsed.expenses)) {
+    for (const exp of parsed.expenses) {
+      if (!exp.id || !exp.bikeId) continue;
+      await saveExpense(exp);
+      expensesImported += 1;
+    }
+  }
+
+  if (Array.isArray(parsed.documents)) {
+    for (const doc of parsed.documents) {
+      if (!doc.id || !doc.bikeId) continue;
+      await saveDocument(doc);
+    }
+  }
+
+  if (Array.isArray(parsed.wishlistItems)) {
+    for (const item of parsed.wishlistItems) {
+      if (!item.id || !item.bikeId) continue;
+      await saveWishlistItem(item);
+    }
+  }
+
+  return { bikesImported, fuelLogsImported, expensesImported };
 }
 
 export function triggerFileDownload(
