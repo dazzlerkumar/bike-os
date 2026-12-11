@@ -29,7 +29,7 @@ export default function Home() {
           </div>
 
           <span className="rounded-full border border-border bg-polar-white px-2.5 py-0.5 font-mono text-[11px] text-muted-foreground">
-            v0.1
+            v1.0
           </span>
         </div>
       </header>
