@@ -5,11 +5,11 @@ import {
   Cloud,
   Download,
   LogOut,
-  Mail,
   RefreshCw,
   Upload,
   User,
 } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,12 +18,7 @@ import {
   triggerFileDownload,
 } from "@/lib/os/export";
 import { listSyncOutbox, updateUserProfile } from "@/lib/os/storage";
-import {
-  sendEmailOtp,
-  signInWithGoogle,
-  signOutCloud,
-  verifyEmailOtp,
-} from "@/lib/os/sync";
+import { signInWithOAuthProvider, signOutCloud } from "@/lib/os/sync";
 import type { DistanceUnit } from "@/lib/os/types";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { CockpitShell } from "./cockpit-shell";
@@ -50,14 +45,27 @@ export function AccountClient() {
   const [savedNotice, setSavedNotice] = useState(false);
   const [importMessage, setImportMessage] = useState<string | null>(null);
 
-  const [email, setEmail] = useState("");
-  const [otpCode, setOtpCode] = useState("");
-  const [otpSent, setOtpSent] = useState(false);
   const [authBusy, setAuthBusy] = useState(false);
   const [authMessage, setAuthMessage] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const searchParams = useSearchParams();
   const cloudEnabled = isSupabaseConfigured();
+
+  useEffect(() => {
+    const authParam = searchParams.get("auth");
+    const reasonParam = searchParams.get("reason");
+    if (authParam === "connected") {
+      setAuthMessage("Signed in — syncing your garage...");
+      void triggerSync();
+    } else if (authParam === "error") {
+      setAuthMessage(
+        reasonParam
+          ? `Sign-in error: ${reasonParam}`
+          : "Sign-in cancelled or failed. Try again.",
+      );
+    }
+  }, [searchParams, triggerSync]);
 
   useEffect(() => {
     if (profile) {
@@ -81,55 +89,17 @@ export function AccountClient() {
     setTimeout(() => setSavedNotice(false), 2000);
   };
 
-  const handleGoogleSignIn = async () => {
+  const handleOAuthSignIn = async (provider: "google" | "apple") => {
     setAuthBusy(true);
     setAuthMessage(null);
     try {
-      await signInWithGoogle();
+      await signInWithOAuthProvider(provider);
     } catch (err) {
       setAuthMessage(
-        err instanceof Error ? err.message : "Could not start Google sign-in.",
+        err instanceof Error
+          ? err.message
+          : `Could not start ${provider} sign-in.`,
       );
-      setAuthBusy(false);
-    }
-  };
-
-  const handleSendOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email.trim()) return;
-    setAuthBusy(true);
-    setAuthMessage(null);
-    try {
-      await sendEmailOtp(email);
-      setOtpSent(true);
-      setAuthMessage("Check your inbox for a 6-digit code or sign-in link.");
-    } catch (err) {
-      setAuthMessage(
-        err instanceof Error ? err.message : "Failed to send login code.",
-      );
-    } finally {
-      setAuthBusy(false);
-    }
-  };
-
-  const handleVerifyOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email.trim() || !otpCode.trim()) return;
-    setAuthBusy(true);
-    setAuthMessage(null);
-    try {
-      await verifyEmailOtp(email, otpCode);
-      await triggerSync();
-      const updatedOutbox = await listSyncOutbox();
-      setOutboxCount(updatedOutbox.length);
-      setOtpSent(false);
-      setOtpCode("");
-      setAuthMessage("Signed in and synced garage.");
-    } catch (err) {
-      setAuthMessage(
-        err instanceof Error ? err.message : "Invalid or expired code.",
-      );
-    } finally {
       setAuthBusy(false);
     }
   };
@@ -232,7 +202,7 @@ export function AccountClient() {
             <code className="font-mono text-[11px] text-foreground">
               supabase/migrations/001_initial_schema.sql
             </code>{" "}
-            to enable Google &amp; Email OTP sync across devices.
+            to enable Google &amp; Apple OAuth sync across devices.
           </p>
         ) : profile?.accountMode === "synced" ? (
           <div className="flex flex-col gap-3">
@@ -284,55 +254,26 @@ export function AccountClient() {
               devices.
             </p>
 
-            <Button
-              type="button"
-              onClick={handleGoogleSignIn}
-              disabled={authBusy}
-              className="min-h-10 w-full bg-foreground text-background hover:bg-foreground/90 font-bold text-xs"
-            >
-              Continue with Google
-            </Button>
+            <div className="grid ">
+              <Button
+                type="button"
+                onClick={() => handleOAuthSignIn("google")}
+                disabled={authBusy}
+                className="min-h-11 w-full bg-foreground text-background hover:bg-foreground/90 font-bold text-xs"
+              >
+                Continue with Google
+              </Button>
 
-            {!otpSent ? (
-              <form onSubmit={handleSendOtp} className="flex gap-2">
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  className="min-h-10 flex-1 rounded-xl border border-border bg-background px-3 text-xs text-foreground"
-                />
-                <Button
-                  type="submit"
-                  variant="outline"
-                  disabled={authBusy}
-                  className="min-h-10 text-xs font-semibold gap-1.5"
-                >
-                  <Mail className="size-3.5" />
-                  <span>Email OTP</span>
-                </Button>
-              </form>
-            ) : (
-              <form onSubmit={handleVerifyOtp} className="flex gap-2">
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  required
-                  value={otpCode}
-                  onChange={(e) => setOtpCode(e.target.value)}
-                  placeholder="6-digit OTP"
-                  className="min-h-10 flex-1 rounded-xl border border-border bg-background px-3 text-xs font-mono text-foreground"
-                />
-                <Button
-                  type="submit"
-                  disabled={authBusy}
-                  className="min-h-10 bg-racing-red text-white hover:bg-racing-red/90 text-xs font-bold"
-                >
-                  Verify
-                </Button>
-              </form>
-            )}
+              {/*  <Button
+                type="button"
+                variant="outline"
+                onClick={() => handleOAuthSignIn("apple")}
+                disabled={authBusy}
+                className="min-h-11 w-full border-border bg-background text-foreground hover:bg-muted font-bold text-xs"
+              >
+                Continue with Apple
+              </Button> */}
+            </div>
           </div>
         )}
 

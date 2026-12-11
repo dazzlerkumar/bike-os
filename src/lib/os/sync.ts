@@ -758,39 +758,15 @@ async function runSyncInternal(): Promise<SyncResult> {
   }
 }
 
-export async function signInWithGoogle() {
+export async function signInWithOAuthProvider(provider: "google" | "apple") {
   const supabase = getSupabaseBrowserClient();
   if (!supabase) throw new Error("Supabase is not configured.");
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const { error } = await supabase.auth.signInWithOAuth({
-    provider: "google",
+    provider,
     options: {
       redirectTo: `${origin}/auth/callback?next=/account`,
     },
-  });
-  if (error) throw error;
-}
-
-export async function sendEmailOtp(email: string) {
-  const supabase = getSupabaseBrowserClient();
-  if (!supabase) throw new Error("Supabase is not configured.");
-  const origin = typeof window !== "undefined" ? window.location.origin : "";
-  const { error } = await supabase.auth.signInWithOtp({
-    email: email.trim(),
-    options: {
-      emailRedirectTo: `${origin}/auth/callback?next=/account`,
-    },
-  });
-  if (error) throw error;
-}
-
-export async function verifyEmailOtp(email: string, token: string) {
-  const supabase = getSupabaseBrowserClient();
-  if (!supabase) throw new Error("Supabase is not configured.");
-  const { error } = await supabase.auth.verifyOtp({
-    email: email.trim(),
-    token: token.trim(),
-    type: "email",
   });
   if (error) throw error;
 }

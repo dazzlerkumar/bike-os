@@ -12,7 +12,7 @@ Offline-capable two-wheeler ownership OS and showroom Pre-Delivery Inspection (P
   - `/garage/expenses`: unified ledger auto-ingesting fuel, service visits, and bought gear, receipt photos, CSV export.
   - `/garage/docs`: insurance, PUC, RC, DL, and warranty expiry tracking with photo attachments.
   - `/garage/wishlist`: priority totals and bought-to-expense conversion.
-- **Offline-First & Cloud Sync (`/account`):** Device-first IndexedDB (`tripmeter-os-db`, `tripmeter-pdi-db`), service worker (`public/sw.js`), JSON backup export/import, Google OAuth and Email OTP sync with Supabase RLS.
+- **Offline-First & Cloud Sync (`/account`):** Device-first IndexedDB (`tripmeter-os-db`, `tripmeter-pdi-db`), service worker (`public/sw.js`), JSON backup export/import, Google & Apple OAuth sync with Supabase RLS.
 
 ## Tech Stack
 
@@ -32,7 +32,7 @@ npm install
 2. Optional cloud sync configuration (app runs in guest local mode without env vars):
    - Copy `.env.example` to `.env.local` and set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
    - Run `supabase/migrations/001_initial_schema.sql` and `supabase/migrations/002_milestone3_modules.sql` in Supabase SQL Editor.
-   - Enable Email / Google providers and add `/auth/callback` to Redirect URLs in Supabase Auth.
+   - Enable Google & Apple providers and add `/auth/callback` to Redirect URLs in Supabase Auth.
 
 3. Start development server:
 
