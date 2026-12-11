@@ -1,4 +1,4 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Gauge } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
@@ -55,10 +55,22 @@ export default function Home() {
 
           <div className="flex w-full max-w-xs flex-col gap-3 pt-2">
             <Link
-              href="/pdi"
+              href="/garage"
               className={cn(
                 buttonVariants({ size: "lg" }),
                 "h-13 w-full bg-racing-red font-bold text-white shadow-md shadow-racing-red/25 hover:bg-racing-red/90 justify-center gap-2",
+              )}
+            >
+              <Gauge className="size-4" />
+              <span>Open Garage &amp; Fuel Log</span>
+              <ArrowRight className="size-4" />
+            </Link>
+
+            <Link
+              href="/pdi"
+              className={cn(
+                buttonVariants({ variant: "outline", size: "lg" }),
+                "h-12 w-full border-border bg-card/80 font-semibold text-foreground hover:bg-muted justify-center gap-2",
               )}
             >
               <span>Launch PDI Checklist</span>

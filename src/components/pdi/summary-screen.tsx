@@ -3,17 +3,20 @@
 import {
   AlertTriangle,
   ArrowLeft,
+  ArrowRight,
   Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   FileCheck2,
+  Gauge,
   HelpCircle,
   Printer,
   Share2,
   ShieldCheck,
   X,
 } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import type {
@@ -613,6 +616,31 @@ export function SummaryScreen({
           </div>
         </div>
       )}
+
+      <div className="rounded-2xl border border-glacier-blue/40 bg-glacier-blue/[0.08] p-4 flex flex-col gap-3 print:hidden">
+        <div className="flex items-start gap-3">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-glacier-blue/20 text-sky-950 dark:text-sky-200">
+            <Gauge className="size-4" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <span className="text-sm font-bold text-foreground">
+              Start your bike&apos;s logbook
+            </span>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Carry over odometer, chassis VIN, tyre pressures, and flagged
+              issues into your private tripmeter Garage to track fuel and
+              mileage.
+            </p>
+          </div>
+        </div>
+        <Link
+          href={`/garage/bikes/new?fromPdi=${encodeURIComponent(inspection.id)}`}
+          className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-foreground px-4 text-xs font-bold text-background hover:bg-foreground/90 transition-colors"
+        >
+          <span>Import into Garage</span>
+          <ArrowRight className="size-3.5" />
+        </Link>
+      </div>
 
       <div className="flex flex-col gap-2 pt-4 border-t border-border print:hidden">
         <Button
