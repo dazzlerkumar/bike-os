@@ -1,4 +1,4 @@
-const CACHE_VERSION = "tripmeter-v2";
+const CACHE_VERSION = "tripmeter-v3";
 const APP_SHELL_URLS = [
   "/",
   "/garage",
@@ -44,6 +44,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/auth/")) return;
+  if (url.pathname === "/e" || url.pathname.startsWith("/e/")) return;
 
   if (request.mode === "navigate") {
     event.respondWith(

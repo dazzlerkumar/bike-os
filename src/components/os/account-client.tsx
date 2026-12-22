@@ -5,10 +5,12 @@ import {
   Cloud,
   Download,
   LogOut,
+  QrCode,
   RefreshCw,
   Upload,
   User,
 } from "lucide-react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -283,6 +285,28 @@ export function AccountClient() {
           </p>
         )}
       </div>
+
+      <Link
+        href="/account/emergency"
+        className="flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 hover:bg-muted/50 transition-colors"
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-racing-red/10 text-racing-red">
+            <QrCode className="size-5" aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <span className="block text-sm font-bold text-foreground">
+              Emergency QR Card
+            </span>
+            <span className="block text-xs text-muted-foreground truncate">
+              Printable helmet/bike sticker with revocable link
+            </span>
+          </div>
+        </div>
+        <span className="font-mono text-[10px] font-bold uppercase text-muted-foreground shrink-0">
+          Manage
+        </span>
+      </Link>
 
       <form
         onSubmit={handleSaveProfile}

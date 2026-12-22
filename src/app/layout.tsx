@@ -1,4 +1,4 @@
-import { Analytics } from "@vercel/analytics/next";
+import { SafeAnalytics } from "@/components/analytics/safe-analytics";
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { SiteOdometerLoader } from "@/components/odometer/site-odometer-loader";
@@ -56,7 +56,7 @@ export default function RootLayout({
       <body className="min-h-dvh flex flex-col">
         <SwRegistrar />
         <SiteOdometerLoader>{children}</SiteOdometerLoader>
-        <Analytics />
+        <SafeAnalytics />
       </body>
     </html>
   );

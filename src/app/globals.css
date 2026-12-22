@@ -167,15 +167,32 @@
   animation: fadeIn 0.2s ease-out;
 }
 
+.print-sheet-only {
+  display: none;
+}
+
 @media print {
   header,
   footer,
+  nav,
+  .no-print,
   .print\:hidden {
     display: none;
   }
-  body {
+  .print-sheet-only {
+    display: block;
     background: #ffffff;
     color: #000000;
+  }
+  html,
+  body,
+  body > div,
+  main {
+    background: #ffffff;
+    color: #000000;
+    max-width: none;
+    padding: 0;
+    margin: 0;
     font-size: 11pt;
   }
   * {
