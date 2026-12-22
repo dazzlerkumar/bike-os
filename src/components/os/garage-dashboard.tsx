@@ -166,10 +166,6 @@ export function GarageDashboard() {
       bikes={allBikes}
       activeBike={activeBike}
       onSelectBike={selectActiveBike}
-      onQuickAddFuel={() => {
-        setEditingLog(null);
-        setFuelSheetOpen(true);
-      }}
     >
       <section className="rounded-2xl border border-border bg-card p-4 shadow-2xs flex flex-col gap-3">
         <div className="flex items-start justify-between gap-3">

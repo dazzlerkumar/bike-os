@@ -89,10 +89,6 @@ export function FuelLogbookClient() {
       bikes={allBikes}
       activeBike={activeBike}
       onSelectBike={selectActiveBike}
-      onQuickAddFuel={() => {
-        setEditingLog(null);
-        setSheetOpen(true);
-      }}
     >
       <div className="flex items-center justify-between gap-2">
         <div>

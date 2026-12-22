@@ -4,7 +4,6 @@ import {
   Bike as BikeIcon,
   Check,
   ChevronDown,
-  ClipboardCheck,
   Fuel,
   Gauge,
   Plus,
@@ -23,7 +22,6 @@ interface CockpitShellProps {
   bikes: Bike[];
   activeBike: Bike | null;
   onSelectBike?: (bikeId: string) => void;
-  onQuickAddFuel?: () => void;
   children: React.ReactNode;
 }
 
@@ -32,7 +30,6 @@ export function CockpitShell({
   bikes,
   activeBike,
   onSelectBike,
-  onQuickAddFuel,
   children,
 }: CockpitShellProps) {
   const pathname = usePathname();
@@ -211,7 +208,7 @@ export function CockpitShell({
         aria-label="Cockpit navigation"
         className="fixed bottom-0 left-0 right-0 z-30 border-t border-border bg-card/95 backdrop-blur-lg pb-[env(safe-area-inset-bottom,0px)] shadow-lg"
       >
-        <div className="mx-auto grid max-w-xl grid-cols-5 items-center px-2 py-1.5">
+        <div className="mx-auto grid max-w-xl grid-cols-3 items-center px-2 py-1.5">
           <Link
             href="/garage"
             className={`flex flex-col items-center justify-center gap-0.5 py-1.5 text-[10px] font-medium transition-colors ${
@@ -234,39 +231,6 @@ export function CockpitShell({
           >
             <Fuel className="size-4" />
             <span>Fuel</span>
-          </Link>
-
-          <div className="flex items-center justify-center">
-            {onQuickAddFuel && activeBike ? (
-              <button
-                type="button"
-                onClick={onQuickAddFuel}
-                className="flex h-10 items-center justify-center gap-1 rounded-full bg-racing-red px-3.5 text-xs font-bold text-white shadow-md shadow-racing-red/25 hover:bg-racing-red/90 active:scale-95 transition-all"
-              >
-                <Plus className="size-4" />
-                <span>Fuel</span>
-              </button>
-            ) : (
-              <Link
-                href="/garage/bikes/new"
-                className="flex h-10 items-center justify-center gap-1 rounded-full bg-racing-red px-3.5 text-xs font-bold text-white shadow-md shadow-racing-red/25 hover:bg-racing-red/90"
-              >
-                <Plus className="size-4" />
-                <span>Bike</span>
-              </Link>
-            )}
-          </div>
-
-          <Link
-            href="/pdi"
-            className={`flex flex-col items-center justify-center gap-0.5 py-1.5 text-[10px] font-medium transition-colors ${
-              pathname.startsWith("/pdi")
-                ? "text-foreground font-bold"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <ClipboardCheck className="size-4" />
-            <span>PDI</span>
           </Link>
 
           <Link
