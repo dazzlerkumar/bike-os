@@ -6,8 +6,6 @@ import {
   Check,
   Copy,
   ExternalLink,
-  Eye,
-  EyeOff,
   Plus,
   Printer,
   QrCode,
@@ -20,6 +18,7 @@ import Link from "next/link";
 import QRCode from "qrcode";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import {
   BLOOD_GROUP_DISCLAIMER,
   BLOOD_GROUPS,
@@ -73,34 +72,47 @@ function toDraft(card: EmergencyCard): EmergencyCardDraft {
 }
 
 function VisibilityToggle({
+  id,
   label,
   checked,
+  hasValue,
   onChange,
 }: {
+  id: string;
   label: string;
   checked: boolean;
+  hasValue: boolean;
   onChange: (next: boolean) => void;
 }) {
+  const statusText = !checked
+    ? "Hidden"
+    : hasValue
+      ? "Visible on QR"
+      : "Empty — add info";
+
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={`Show ${label} publicly`}
-      onClick={() => onChange(!checked)}
-      className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 py-2 font-mono text-[10px] font-bold uppercase tracking-wide transition-colors ${
-        checked
-          ? "border-foreground bg-foreground text-background"
-          : "border-border bg-background text-muted-foreground hover:text-foreground"
-      }`}
+    <label
+      htmlFor={id}
+      className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 select-none"
     >
-      {checked ? (
-        <Eye className="size-3" aria-hidden="true" />
-      ) : (
-        <EyeOff className="size-3" aria-hidden="true" />
-      )}
-      <span>{checked ? "Public" : "Hidden"}</span>
-    </button>
+      <span
+        className={`font-mono text-[10px] font-bold uppercase tracking-wide whitespace-nowrap ${
+          !checked
+            ? "text-muted-foreground"
+            : hasValue
+              ? "text-foreground"
+              : "text-racing-red"
+        }`}
+      >
+        {statusText}
+      </span>
+      <Switch
+        id={id}
+        checked={checked}
+        onCheckedChange={onChange}
+        aria-label={`Show ${label} on public emergency page`}
+      />
+    </label>
   );
 }
 
@@ -653,6 +665,90 @@ export function EmergencyManagerClient() {
               </section>
             )}
 
+            {savedCard && qrDataUrl && (
+              <section className="rounded-2xl border border-border bg-card p-4 flex flex-col gap-3">
+                <div className="flex items-center justify-between">
+                  <h2 className="font-mono text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                    <Printer
+                      className="size-3.5 text-racing-red"
+                      aria-hidden="true"
+                    />
+                    Printable QR Sticker Sheet
+                  </h2>
+                </div>
+
+                <div className="flex items-center gap-4 rounded-xl border border-border bg-muted/40 p-3">
+                  <Image
+                    src={qrDataUrl}
+                    alt="Emergency QR code"
+                    width={96}
+                    height={96}
+                    unoptimized
+                    className="size-24 shrink-0 rounded-lg border border-border bg-white p-1"
+                  />
+                  <div className="min-w-0 text-xs text-muted-foreground leading-relaxed">
+                    <p className="font-semibold text-foreground">
+                      Durability tip
+                    </p>
+                    <p className="mt-0.5">
+                      Laminate the cutout or print on waterproof vinyl. Plain
+                      paper fades in monsoon rain and UV sun.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2">
+                  {PRINT_SIZE_PRESETS.map((preset) => {
+                    const active = preset.id === printPresetId;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => setPrintPresetId(preset.id)}
+                        className={`flex min-h-14 flex-col items-center justify-center rounded-xl border px-2 py-2 text-center transition-colors ${
+                          active
+                            ? "border-foreground bg-foreground text-background"
+                            : "border-border bg-background text-foreground hover:bg-muted"
+                        }`}
+                      >
+                        <span className="text-xs font-bold">
+                          {preset.label}
+                        </span>
+                        <span className="font-mono text-[10px] opacity-80">
+                          {preset.sizeMm} mm
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-[11px] text-muted-foreground">
+                  {selectedPreset.description}
+                </p>
+
+                <label className="flex min-h-11 cursor-pointer items-start gap-2.5 rounded-xl border border-border bg-muted/40 p-3">
+                  <input
+                    type="checkbox"
+                    checked={includePlainIce}
+                    onChange={(e) => setIncludePlainIce(e.target.checked)}
+                    className="mt-0.5 size-4 shrink-0"
+                  />
+                  <span className="text-xs text-foreground leading-snug">
+                    Print primary emergency phone in plain text beside QR
+                    (recommended for no-signal highways).
+                  </span>
+                </label>
+
+                <Button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="min-h-11 bg-foreground text-background hover:bg-foreground/90 font-bold text-xs gap-1.5"
+                >
+                  <Printer className="size-4" aria-hidden="true" />
+                  <span>Print Sticker Sheet ({selectedPreset.sizeMm} mm)</span>
+                </Button>
+              </section>
+            )}
+
             <form
               onSubmit={handleSave}
               className="rounded-2xl border border-border bg-card p-4 flex flex-col gap-4"
@@ -662,8 +758,8 @@ export function EmergencyManagerClient() {
                   Emergency Details &amp; Visibility
                 </h2>
                 <p className="text-xs text-muted-foreground mt-1">
-                  All fields default to hidden. Only fields marked Public appear
-                  when someone scans your QR. Your email, garage, and bike
+                  All switches start OFF (Hidden). Flip a switch ON to show that
+                  field when someone scans your QR. Your email, garage, and bike
                   records are never exposed.
                 </p>
               </div>
@@ -677,8 +773,10 @@ export function EmergencyManagerClient() {
                     Name / Alias / Initials
                   </label>
                   <VisibilityToggle
+                    id="toggle-display-name"
                     label="name"
                     checked={draft.visibility.displayName}
+                    hasValue={draft.displayName.trim().length > 0}
                     onChange={(v) => updateVisibility("displayName", v)}
                   />
                 </div>
@@ -706,8 +804,12 @@ export function EmergencyManagerClient() {
                     Emergency Contacts (up to {MAX_ICE_CONTACTS})
                   </span>
                   <VisibilityToggle
+                    id="toggle-ice-contacts"
                     label="emergency contacts"
                     checked={draft.visibility.iceContacts}
+                    hasValue={draft.iceContacts.some(
+                      (c) => c.name.trim() && c.phone.trim(),
+                    )}
                     onChange={(v) => updateVisibility("iceContacts", v)}
                   />
                 </div>
@@ -800,8 +902,10 @@ export function EmergencyManagerClient() {
                     Severe Allergies
                   </label>
                   <VisibilityToggle
+                    id="toggle-allergies"
                     label="allergies"
                     checked={draft.visibility.allergies}
+                    hasValue={draft.allergies.trim().length > 0}
                     onChange={(v) => updateVisibility("allergies", v)}
                   />
                 </div>
@@ -830,8 +934,10 @@ export function EmergencyManagerClient() {
                     Medical Conditions
                   </label>
                   <VisibilityToggle
+                    id="toggle-conditions"
                     label="medical conditions"
                     checked={draft.visibility.conditions}
+                    hasValue={draft.conditions.trim().length > 0}
                     onChange={(v) => updateVisibility("conditions", v)}
                   />
                 </div>
@@ -860,8 +966,10 @@ export function EmergencyManagerClient() {
                     Critical Medications
                   </label>
                   <VisibilityToggle
+                    id="toggle-medications"
                     label="medications"
                     checked={draft.visibility.medications}
+                    hasValue={draft.medications.trim().length > 0}
                     onChange={(v) => updateVisibility("medications", v)}
                   />
                 </div>
@@ -892,8 +1000,10 @@ export function EmergencyManagerClient() {
                     Blood Group (Self-Reported)
                   </label>
                   <VisibilityToggle
+                    id="toggle-blood-group"
                     label="blood group"
                     checked={draft.visibility.bloodGroup}
+                    hasValue={draft.bloodGroup !== ""}
                     onChange={(v) => updateVisibility("bloodGroup", v)}
                   />
                 </div>
@@ -932,8 +1042,10 @@ export function EmergencyManagerClient() {
                     Additional Note
                   </label>
                   <VisibilityToggle
+                    id="toggle-note"
                     label="note"
                     checked={draft.visibility.emergencyNote}
+                    hasValue={draft.emergencyNote.trim().length > 0}
                     onChange={(v) => updateVisibility("emergencyNote", v)}
                   />
                 </div>
@@ -971,9 +1083,9 @@ export function EmergencyManagerClient() {
                   />
                   <span className="text-xs text-foreground leading-snug">
                     I consent to storing these details and making only the
-                    fields toggled <strong>Public</strong> readable without
-                    login by anyone holding my QR link. I can disable or delete
-                    this anytime.
+                    fields switched <strong>ON (Visible on QR)</strong> readable
+                    without login by anyone holding my QR link. I can disable or
+                    delete this anytime.
                   </span>
                 </label>
                 {errors.consentAccepted && (
@@ -982,19 +1094,41 @@ export function EmergencyManagerClient() {
                   </p>
                 )}
 
-                <label className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-xl border border-border bg-background px-3 py-2">
-                  <span className="text-xs font-semibold text-foreground">
-                    Enable public QR link on save
-                  </span>
-                  <input
-                    type="checkbox"
-                    checked={draft.isEnabled}
-                    disabled={!draft.consentAccepted}
-                    onChange={(e) =>
-                      setDraft((p) => ({ ...p, isEnabled: e.target.checked }))
-                    }
-                    className="size-4"
-                  />
+                <label
+                  htmlFor="toggle-enable-public-link"
+                  className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-xl border border-border bg-background px-3 py-2.5"
+                >
+                  <div className="min-w-0">
+                    <span className="block text-xs font-semibold text-foreground">
+                      Enable public QR link on save
+                    </span>
+                    <span className="block text-[11px] text-muted-foreground">
+                      {!draft.consentAccepted
+                        ? "Accept consent above first to turn this on."
+                        : draft.isEnabled
+                          ? "Active — anyone with the QR can view public fields."
+                          : "Off — QR link stays unavailable until switched on."}
+                    </span>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <span
+                      className={`font-mono text-[10px] font-bold uppercase ${
+                        draft.isEnabled
+                          ? "text-foreground"
+                          : "text-muted-foreground"
+                      }`}
+                    >
+                      {draft.isEnabled ? "On" : "Off"}
+                    </span>
+                    <Switch
+                      id="toggle-enable-public-link"
+                      checked={draft.isEnabled}
+                      disabled={!draft.consentAccepted}
+                      onCheckedChange={(checked) =>
+                        setDraft((p) => ({ ...p, isEnabled: checked }))
+                      }
+                    />
+                  </div>
                 </label>
                 {errors.visibility && (
                   <p className="text-xs text-racing-red">{errors.visibility}</p>
@@ -1016,90 +1150,6 @@ export function EmergencyManagerClient() {
               </h2>
               <EmergencyCardView card={previewCard} isPreview />
             </section>
-
-            {savedCard && qrDataUrl && (
-              <section className="rounded-2xl border border-border bg-card p-4 flex flex-col gap-3">
-                <div className="flex items-center justify-between">
-                  <h2 className="font-mono text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                    <Printer
-                      className="size-3.5 text-racing-red"
-                      aria-hidden="true"
-                    />
-                    Printable QR Sticker Sheet
-                  </h2>
-                </div>
-
-                <div className="flex items-center gap-4 rounded-xl border border-border bg-muted/40 p-3">
-                  <Image
-                    src={qrDataUrl}
-                    alt="Emergency QR code"
-                    width={96}
-                    height={96}
-                    unoptimized
-                    className="size-24 shrink-0 rounded-lg border border-border bg-white p-1"
-                  />
-                  <div className="min-w-0 text-xs text-muted-foreground leading-relaxed">
-                    <p className="font-semibold text-foreground">
-                      Durability tip
-                    </p>
-                    <p className="mt-0.5">
-                      Laminate the cutout or print on waterproof vinyl. Plain
-                      paper fades in monsoon rain and UV sun.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-3 gap-2">
-                  {PRINT_SIZE_PRESETS.map((preset) => {
-                    const active = preset.id === printPresetId;
-                    return (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        onClick={() => setPrintPresetId(preset.id)}
-                        className={`flex min-h-14 flex-col items-center justify-center rounded-xl border px-2 py-2 text-center transition-colors ${
-                          active
-                            ? "border-foreground bg-foreground text-background"
-                            : "border-border bg-background text-foreground hover:bg-muted"
-                        }`}
-                      >
-                        <span className="text-xs font-bold">
-                          {preset.label}
-                        </span>
-                        <span className="font-mono text-[10px] opacity-80">
-                          {preset.sizeMm} mm
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-                <p className="text-[11px] text-muted-foreground">
-                  {selectedPreset.description}
-                </p>
-
-                <label className="flex min-h-11 cursor-pointer items-start gap-2.5 rounded-xl border border-border bg-muted/40 p-3">
-                  <input
-                    type="checkbox"
-                    checked={includePlainIce}
-                    onChange={(e) => setIncludePlainIce(e.target.checked)}
-                    className="mt-0.5 size-4 shrink-0"
-                  />
-                  <span className="text-xs text-foreground leading-snug">
-                    Print primary emergency phone in plain text beside QR
-                    (recommended for no-signal highways).
-                  </span>
-                </label>
-
-                <Button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="min-h-11 bg-foreground text-background hover:bg-foreground/90 font-bold text-xs gap-1.5"
-                >
-                  <Printer className="size-4" aria-hidden="true" />
-                  <span>Print Sticker Sheet ({selectedPreset.sizeMm} mm)</span>
-                </Button>
-              </section>
-            )}
           </>
         )}
       </div>
