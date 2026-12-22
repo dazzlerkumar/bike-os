@@ -17,6 +17,7 @@ Coordinate tripmeter (`bike-os`) engineering team. User retains final approval o
 
 | Agent | File | Scope | Default Write Access |
 | :--- | :--- | :--- | :--- |
+| Product Manager | `.agents/agents/product-manager.md` | Discovery, research, PRD alignment, Go/No-Go briefs | Docs-only (approved) |
 | Domain & Data Engineer | `.agents/agents/domain-engineer.md` | Pure math, PDI bridge, export/import, presets, types, unit tests | Scoped write |
 | Sync, Storage & Security | `.agents/agents/sync-security-engineer.md` | IndexedDB v2, outbox, Supabase RLS/migrations, OAuth, SW | Scoped write |
 | UI, UX & PWA Engineer | `.agents/agents/ui-pwa-engineer.md` | Next.js 16 routes/components, Base UI, tokens, 360px, a11y, manifest | Scoped write |
@@ -28,6 +29,7 @@ Built-in subagents:
 
 ## Human Approval Gates
 
+0. **Discovery Gate (new features)**: route unvalidated ideas to `product-manager` first for Go/No-Go brief (`BUILD NOW` / `BUILD SMALLER SLICE` / `DEFER` / `CUT`). Skip only for clear bugs or already-decided small fixes.
 1. **Architecture Gate**: stop and obtain user sign-off before schema/RLS migrations, dependency installs, data-model changes, storage-layer changes, or file-ownership changes.
 2. **Implementation Gate**: present scoped plan (files, agent owner, verification commands) before multi-file edits. After execution, present compiled diff summary.
 3. **Release Gate**: require QA report with `npm run lint`, `npx tsc --noEmit`, `npm test`, `npm run build`, plus open risks and rollback notes. Never merge, tag, push, or deploy without user approval.
@@ -49,6 +51,7 @@ Always ask first:
 ## Routing & Handoff Order
 
 Cross-boundary feature order:
+0. Product Manager (Discovery brief & Go/No-Go when scope/value unvalidated).
 1. Domain & Data Engineer (types, pure functions, unit tests).
 2. Sync, Storage & Security (IDB stores, outbox, Supabase mapping, RLS).
 3. UI, UX & PWA Engineer (Server/Client components, forms, states, a11y).
