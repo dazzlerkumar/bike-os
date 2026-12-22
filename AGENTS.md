@@ -7,3 +7,15 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## AI Agent Team
+
+Orchestrator and specialist specs live under `.agents/agents/`:
+- `.agents/agents/orchestrator.md` — task decomposition, cross-boundary handoffs, 3 human approval gates (Architecture, Implementation, Release)
+- `.agents/agents/domain-engineer.md` — `src/lib/os/{types,stats,pdi-bridge,export,presets}.ts`, `src/lib/pdi-data.ts`, unit tests
+- `.agents/agents/sync-security-engineer.md` — IndexedDB, outbox sync, Supabase migrations/RLS, OAuth callback, `public/sw.js`
+- `.agents/agents/ui-pwa-engineer.md` — Next.js 16 routes/components, Base UI, tokens, 360px a11y, manifest/SEO
+- `.agents/agents/qa-release-reviewer.md` — read-only `lint`/`tsc`/`test`/`build`, security/a11y audit, release report
+
+Rules live in `.agents/rules/`. Approval and lint hooks live in `.agents/hooks.json`.
+User retains final approval over architecture, implementation, and release.
