@@ -4,10 +4,12 @@ import {
   buildShareCaption,
   buildSmartRcViewModel,
   DEFAULT_SMART_RC_INPUT,
-  EXTRA_SMART_RC_ROASTS,
+  inferBikeCode,
   maskRegistrationNumber,
   nextRoastIndex,
   normalizeHandle,
+  pickRandomRoastIndex,
+  SMART_RC_ROASTS,
   validateSmartRcInput,
 } from "./smart-rc.ts";
 
@@ -25,12 +27,22 @@ test("normalizeHandle prepends @ and strips spaces", () => {
   assert.equal(normalizeHandle("   "), "");
 });
 
+test("inferBikeCode classifies common Indian two-wheelers", () => {
+  assert.equal(inferBikeCode("Royal Enfield", "Himalayan 450"), "ADV");
+  assert.equal(inferBikeCode("KTM", "390 Duke"), "STR");
+  assert.equal(inferBikeCode("Honda", "Activa 6G"), "SCT");
+  assert.equal(inferBikeCode("Yamaha", "YZF-R15 V4"), "SPT");
+  assert.equal(inferBikeCode("Royal Enfield", "Hunter 350"), "CLS");
+  assert.equal(inferBikeCode("Triumph", "Speed 400"), "MCW");
+});
+
 test("buildSmartRcViewModel computes cost per km and handles zero distance", () => {
   const vm = buildSmartRcViewModel({
     ...DEFAULT_SMART_RC_INPUT,
     ownerName: "Nobita",
     handle: "uranian",
-    presetId: "re-himalayan-450",
+    make: "Royal Enfield",
+    model: "Himalayan 450",
     distanceKm: 10000,
     totalSpendInr: 50000,
     challansCount: 2,
@@ -39,12 +51,24 @@ test("buildSmartRcViewModel computes cost per km and handles zero distance", () 
   });
   assert.equal(vm.costPerKmInr, 5);
   assert.equal(vm.handle, "@uranian");
+  assert.equal(vm.bikeCode, "ADV");
   assert.equal(vm.displayReg, "KA 01 •• ••42");
   assert.equal(vm.challanIsClean, false);
   assert.equal(vm.challanStatus, "2 PAID");
   assert.equal(vm.mileageEstimated, true);
   assert.equal(vm.fuelEstimated, true);
   assert.equal(vm.badgeText, "SELF-DECLARED");
+
+  const sampleVm = buildSmartRcViewModel(
+    {
+      ...DEFAULT_SMART_RC_INPUT,
+      ownerName: "Aarav",
+      make: "KTM",
+      model: "390 Duke",
+    },
+    { isSample: true },
+  );
+  assert.equal(sampleVm.badgeText, "SAMPLE CARD");
 
   const zeroKm = buildSmartRcViewModel({
     ...DEFAULT_SMART_RC_INPUT,
@@ -59,9 +83,8 @@ test("buildSmartRcViewModel prefers custom highlight and explicit mileage", () =
   const vm = buildSmartRcViewModel({
     ...DEFAULT_SMART_RC_INPUT,
     ownerName: "Aarav",
-    presetId: "custom",
-    customMake: "Triumph",
-    customModel: "Speed 400",
+    make: "Triumph",
+    model: "Speed 400",
     distanceKm: 3000,
     totalSpendInr: 15000,
     avgMileageKml: 30,
@@ -79,16 +102,25 @@ test("buildSmartRcViewModel prefers custom highlight and explicit mileage", () =
   assert.equal(vm.stripeNote, "First solo Spiti ride");
 });
 
-test("nextRoastIndex cycles through extra roasts and back to signature", () => {
-  assert.equal(nextRoastIndex(-1), 0);
-  assert.equal(nextRoastIndex(EXTRA_SMART_RC_ROASTS.length - 1), -1);
+test("roast index helpers wrap cleanly and avoid excluded index", () => {
+  assert.equal(nextRoastIndex(0), 1);
+  assert.equal(nextRoastIndex(SMART_RC_ROASTS.length - 1), 0);
+  for (let i = 0; i < 20; i++) {
+    const picked = pickRandomRoastIndex(3);
+    assert.ok(picked >= 0 && picked < SMART_RC_ROASTS.length);
+    assert.notEqual(picked, 3);
+  }
 });
 
-test("validateSmartRcInput enforces required fields", () => {
-  assert.ok(validateSmartRcInput(DEFAULT_SMART_RC_INPUT).length > 0);
+test("validateSmartRcInput enforces owner, maker, model, distance, and spend", () => {
+  const emptyErrors = validateSmartRcInput(DEFAULT_SMART_RC_INPUT);
+  assert.equal(emptyErrors.length, 3);
+
   const valid = validateSmartRcInput({
     ...DEFAULT_SMART_RC_INPUT,
     ownerName: "Aarav",
+    make: "Royal Enfield",
+    model: "Hunter 350",
     distanceKm: 1200,
     totalSpendInr: 5000,
   });
@@ -100,11 +132,13 @@ test("buildShareCaption formats clean share text", () => {
     ...DEFAULT_SMART_RC_INPUT,
     ownerName: "Aarav",
     handle: "@aarav",
+    make: "KTM",
+    model: "390 Duke",
     distanceKm: 4200,
     totalSpendInr: 21000,
   });
   const caption = buildShareCaption(vm);
-  assert.match(caption, /2026 Rider & Machine Card/);
+  assert.match(caption, /2026 Rider & Machine Card — KTM 390 Duke/);
   assert.match(caption, /4,200 km/);
   assert.match(caption, /@aarav/);
 });

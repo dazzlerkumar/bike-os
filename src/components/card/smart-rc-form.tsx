@@ -1,14 +1,23 @@
 "use client";
 
-import { ChevronDown, ImagePlus, Shuffle, Trash2 } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ChevronDown,
+  ImagePlus,
+  Shuffle,
+  Trash2,
+} from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import {
-  nextRoastIndex,
-  SMART_RC_BIKE_OPTIONS,
+  pickRandomRoastIndex,
+  resolveRoast,
   SMART_RC_MAX_HANDLE_LENGTH,
   SMART_RC_MAX_HIGHLIGHT_LENGTH,
+  SMART_RC_MAX_MAKE_LENGTH,
+  SMART_RC_MAX_MODEL_LENGTH,
   SMART_RC_MAX_NAME_LENGTH,
   SMART_RC_MAX_REG_LENGTH,
   SMART_RC_YEAR,
@@ -24,22 +33,30 @@ function parseOptionalNumber(raw: string): number | null {
 }
 
 const inputClass =
-  "h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/70 focus:border-[#1d4e89] focus:ring-2 focus:ring-glacier-blue/40";
+  "h-11 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/70 focus:border-[#1d4e89] focus:ring-2 focus:ring-glacier-blue/40";
 const labelClass = "block text-xs font-semibold text-foreground/85 mb-1";
 
 export function SmartRcForm({
   value,
+  errors,
   onChange,
+  onSubmit,
+  onBack,
   onReset,
 }: {
   value: SmartRcFormInput;
+  errors: string[];
   onChange: (next: SmartRcFormInput) => void;
+  onSubmit: () => void;
+  onBack: () => void;
   onReset: () => void;
 }) {
   const [showOptional, setShowOptional] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [compressing, setCompressing] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  const roast = resolveRoast(value.roastIndex);
 
   const update = <K extends keyof SmartRcFormInput>(
     key: K,
@@ -68,15 +85,32 @@ export function SmartRcForm({
     }
   };
 
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    onSubmit();
+  };
+
   return (
-    <div className="space-y-4 rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5">
-      <div className="flex items-center justify-between gap-2">
-        <div>
-          <h2 className="text-sm font-bold tracking-tight text-foreground">
-            Your {SMART_RC_YEAR} Details
-          </h2>
+    <form
+      onSubmit={handleSubmit}
+      noValidate
+      className="mx-auto w-full max-w-lg space-y-5 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6"
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="space-y-1">
+          <button
+            type="button"
+            onClick={onBack}
+            className="mb-1 inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground transition hover:text-foreground"
+          >
+            <ArrowLeft className="size-3.5" />
+            <span>Back</span>
+          </button>
+          <h1 className="text-xl font-black tracking-tight text-foreground">
+            Create your {SMART_RC_YEAR} card
+          </h1>
           <p className="text-xs text-muted-foreground">
-            Self-declared, stays on your device. No login needed.
+            Self-declared, local to your device. Zero login.
           </p>
         </div>
         <Button
@@ -90,7 +124,7 @@ export function SmartRcForm({
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <label htmlFor="rc-name" className={labelClass}>
             Rider Name
@@ -106,63 +140,35 @@ export function SmartRcForm({
           />
         </div>
 
-        <div className="sm:col-span-2">
-          <label htmlFor="rc-bike" className={labelClass}>
-            Bike / Scooter
+        <div>
+          <label htmlFor="rc-make" className={labelClass}>
+            Maker
           </label>
-          <select
-            id="rc-bike"
-            value={value.presetId}
-            onChange={(e) =>
-              onChange({
-                ...value,
-                presetId: e.target.value,
-                roastIndex: -1,
-              })
-            }
+          <input
+            id="rc-make"
+            type="text"
+            maxLength={SMART_RC_MAX_MAKE_LENGTH}
+            placeholder="e.g. Royal Enfield"
+            value={value.make}
+            onChange={(e) => update("make", e.target.value)}
             className={inputClass}
-          >
-            {SMART_RC_BIKE_OPTIONS.map((bike) => (
-              <option key={bike.id} value={bike.id}>
-                {bike.label}
-              </option>
-            ))}
-            <option value="custom">Other / Custom bike</option>
-          </select>
+          />
         </div>
 
-        {value.presetId === "custom" ? (
-          <>
-            <div>
-              <label htmlFor="rc-make" className={labelClass}>
-                Make
-              </label>
-              <input
-                id="rc-make"
-                type="text"
-                maxLength={24}
-                placeholder="e.g. Triumph"
-                value={value.customMake}
-                onChange={(e) => update("customMake", e.target.value)}
-                className={inputClass}
-              />
-            </div>
-            <div>
-              <label htmlFor="rc-model" className={labelClass}>
-                Model
-              </label>
-              <input
-                id="rc-model"
-                type="text"
-                maxLength={28}
-                placeholder="e.g. Speed 400"
-                value={value.customModel}
-                onChange={(e) => update("customModel", e.target.value)}
-                className={inputClass}
-              />
-            </div>
-          </>
-        ) : null}
+        <div>
+          <label htmlFor="rc-model" className={labelClass}>
+            Model
+          </label>
+          <input
+            id="rc-model"
+            type="text"
+            maxLength={SMART_RC_MAX_MODEL_LENGTH}
+            placeholder="e.g. Himalayan 450"
+            value={value.model}
+            onChange={(e) => update("model", e.target.value)}
+            className={inputClass}
+          />
+        </div>
 
         <div>
           <label htmlFor="rc-km" className={labelClass}>
@@ -206,6 +212,39 @@ export function SmartRcForm({
         </div>
 
         <div className="sm:col-span-2">
+          <div className="mb-1 flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-foreground/85">
+              Roast / Title
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              onClick={() =>
+                update("roastIndex", pickRandomRoastIndex(value.roastIndex))
+              }
+              className="gap-1.5"
+            >
+              <Shuffle className="size-3" />
+              <span>Shuffle</span>
+            </Button>
+          </div>
+          <div className="rounded-xl border border-[#bfd7ec] bg-[#edf4fa]/75 px-3.5 py-2.5">
+            <div className="flex items-center gap-2">
+              <span className="shrink-0 rounded bg-racing-red px-1.5 py-0.5 font-mono text-[9px] font-bold tracking-wider text-white">
+                MCWG
+              </span>
+              <span className="truncate text-sm font-extrabold text-[#141b24]">
+                {roast.title}
+              </span>
+            </div>
+            <p className="mt-1 text-xs leading-snug text-[#475569]">
+              &ldquo;{roast.note}&rdquo;
+            </p>
+          </div>
+        </div>
+
+        <div className="sm:col-span-2">
           <span className={labelClass}>Bike Photo (optional)</span>
           <input
             ref={fileRef}
@@ -221,7 +260,7 @@ export function SmartRcForm({
               size="lg"
               onClick={() => fileRef.current?.click()}
               disabled={compressing}
-              className="flex-1 justify-center gap-2"
+              className="h-11 flex-1 justify-center gap-2"
             >
               <ImagePlus className="size-4" />
               <span>
@@ -229,7 +268,7 @@ export function SmartRcForm({
                   ? "Processing..."
                   : value.photoDataUrl
                     ? "Change photo"
-                    : "Upload photo"}
+                    : "Upload bike photo"}
               </span>
             </Button>
             {value.photoDataUrl ? (
@@ -239,6 +278,7 @@ export function SmartRcForm({
                 size="icon-lg"
                 onClick={() => update("photoDataUrl", null)}
                 aria-label="Remove bike photo"
+                className="h-11 w-11"
               >
                 <Trash2 className="size-4 text-destructive" />
               </Button>
@@ -261,7 +301,7 @@ export function SmartRcForm({
           aria-expanded={showOptional}
           className="flex w-full items-center justify-between py-1 text-left text-xs font-semibold text-foreground/85"
         >
-          <span>Optional details &amp; humour</span>
+          <span>Optional details (handle, reg no., challans)</span>
           <ChevronDown
             className={`size-4 text-muted-foreground transition-transform ${
               showOptional ? "rotate-180" : ""
@@ -423,7 +463,7 @@ export function SmartRcForm({
                 id="rc-highlight"
                 type="text"
                 maxLength={SMART_RC_MAX_HIGHLIGHT_LENGTH}
-                placeholder="Overrides auto-roast (max 40 chars)"
+                placeholder="Overrides roast line (max 40 chars)"
                 value={value.highlightNote}
                 onChange={(e) => update("highlightNote", e.target.value)}
                 className={inputClass}
@@ -433,16 +473,23 @@ export function SmartRcForm({
         ) : null}
       </div>
 
+      {errors.length > 0 ? (
+        <p
+          role="alert"
+          className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
+        >
+          {errors[0]}
+        </p>
+      ) : null}
+
       <Button
-        type="button"
-        variant="outline"
+        type="submit"
         size="lg"
-        onClick={() => update("roastIndex", nextRoastIndex(value.roastIndex))}
-        className="w-full justify-center gap-2"
+        className="h-12 w-full justify-center gap-2 bg-racing-red font-bold text-white shadow-sm hover:bg-racing-red/90"
       >
-        <Shuffle className="size-4" />
-        <span>New Roast / Title</span>
+        <span>Preview my card</span>
+        <ArrowRight className="size-4" />
       </Button>
-    </div>
+    </form>
   );
 }

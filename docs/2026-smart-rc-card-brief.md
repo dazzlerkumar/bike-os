@@ -26,34 +26,34 @@ Smart RC / Indian Driving Licence metaphor fits `tripmeter` brand natively (`pol
   - `30-day-product-audit.md` flags 2.45s cold-load splash (`SiteOdometerLoader`) and hardcoded `km`/`L` units.
 - **External benchmarks**: Flighty Passport, Fuelio Year in Review, Strava Year in Sport prove seasonal recap cards drive organic shares when exportable as 9:16 stories with identity + blunt stats.
 
-## Core Experience
+## Core Experience (3-Step Flow at `/card/2026`)
 
-1. **Interactive Flippable Card (ISO ID-1 ratio `1.586:1`)**:
-   - **Front (Flex & Identity)**: `IND 26` strip ("Republic of Two-Wheelers"), bike photo, masked reg no., owner, `@handle`, machine, riding since year, `2026 KM`, `₹/km`, `ACC / CH`, `MCWG` witty archetype title, EMV chip, subtle holographic seal, badge (`SELF-DECLARED` vs `LOGBOOK VERIFIED`).
-   - **Back (Honest Math & Roast)**: dark stripe one-liner (auto-roast or custom highlight), total spent / `₹/km` / avg mileage (or trips), DL-style endorsement table (`FUEL`, `WRCH`, `CHLN`), bike-tailored Indian humour footer.
-   - Tap card or button to flip (3D CSS transform; cross-fade fallback for `prefers-reduced-motion`).
-2. **9:16 Share Story Export (Instagram Story / WhatsApp Status)**:
-   - Stacks Front + Back cleanly on light `polar-white` / `glacier-blue` frame with header/footer branding.
-   - Actions: `Download PNG (9:16)` + Web Share API (`navigator.share({ files })` when supported, fallback to download + toast). Optional `Copy caption`.
-3. **Self-Declared Form (Zero Login, <30s on 360px mobile)**:
+1. **Step 1 — Showcase (`intro`)**:
+   - Opens straight onto sample flippable **Smart RC Card** (ISO ID-1 ratio `1.586:1`) so visitors feel product before typing.
+   - Tap card to flip front/back.
+   - Primary CTA below: `Create mine` (plus `Resume my card` when saved local draft exists).
+2. **Step 2 — Self-Declared Form (`form`, <30s on 360px mobile)**:
    - Core inputs (required):
      - Owner Name (`text`, max 28 chars)
-     - Bike (`presets.ts` dropdown + `Custom` revealing Make / Model)
+     - Maker (`text`, free entry, no dropdown)
+     - Model (`text`, free entry, no dropdown)
      - 2026 Distance (`number`, `km`, `> 0`)
      - Total 2026 Spend (`number`, `INR`, `>= 0`; helper: fuel + service + mods)
-     - Bike Photo (local file picker via `image-compress.ts`; never uploaded; graceful fallback visual if skipped)
-   - Optional / compact inputs:
+     - Bike Photo (optional local file picker via `image-compress.ts`; never uploaded)
+   - In-form Roast / Title box: shows random witty title + back-card line with 1-tap `Shuffle` button.
+   - Optional / collapsible inputs:
      - Handle (`text`, e.g. `@rider`)
-     - Riding Since Year (`number`, `1970–2026`, default `2026`)
+     - Riding Since Year (`number`, `1970–2026`)
      - Challans Count (`number`, default `0`)
      - Accidents Count (`number`, default `0`)
-     - State / Reg No. (`text`, e.g. `KA 01 JS 4842`; **masked by default** to `KA 01 •• ••42`, opt-in reveal toggle)
-     - Avg Mileage (`km/L`) or Fuel Spent (`INR`) (optional; preset baseline used if blank, marked `EST.`)
-     - Custom Highlight Note (`text`, max 40 chars; replaces auto-roast on back stripe)
-   - Archetype / Roast controls: auto-assigned from bike + numbers; 1-tap `New Roast` shuffle button.
-4. **Conversion CTAs** (under share actions, non-blocking):
-   - Primary: `Auto-track 2027 in Garage` (`/garage`)
-   - Secondary: `Buying a bike? Launch PDI` (`/pdi`)
+     - State / Reg No. (`text`; **masked by default** to `KA 01 •• ••42`, opt-in reveal toggle)
+     - Avg Mileage (`km/L`) or Fuel Spent (`INR`) (optional; baseline used if blank, marked `EST.`)
+     - Custom Back-Card Line (`text`, max 40 chars; overrides auto-roast line)
+   - Submit CTA: `Preview my card` (inline validation on missing core fields).
+3. **Step 3 — Preview & Share (`preview`)**:
+   - Interactive 3D flip card (`Front` + `Back`) + `9:16 Story View` stacked export layout.
+   - Actions: `Share 9:16 Story` (Web Share API file share w/ download fallback), `Download PNG`, `Copy Caption`, `Edit details`.
+   - Non-blocking conversion CTAs below: `Auto-track 2027 in Garage` (`/garage`) and `Buying a bike? Launch PDI` (`/pdi`).
 
 ## Rollout Slices
 

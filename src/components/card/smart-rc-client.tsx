@@ -1,11 +1,13 @@
 "use client";
 
 import {
+  ArrowLeft,
   ArrowRight,
   Check,
   Copy,
   Download,
   Gauge,
+  Pencil,
   RotateCw,
   Share2,
 } from "lucide-react";
@@ -20,6 +22,8 @@ import {
   clearSmartRcDraft,
   DEFAULT_SMART_RC_INPUT,
   loadSmartRcDraft,
+  pickRandomRoastIndex,
+  SAMPLE_SMART_RC_INPUT,
   saveSmartRcDraft,
   SMART_RC_YEAR,
   type SmartRcFormInput,
@@ -33,6 +37,7 @@ import {
 } from "./smart-rc-card";
 import { SmartRcForm } from "./smart-rc-form";
 
+type Step = "intro" | "form" | "preview";
 type PreviewMode = "flip" | "story";
 
 function triggerDownload(blob: Blob, fileName: string) {
@@ -47,9 +52,13 @@ function triggerDownload(blob: Blob, fileName: string) {
 }
 
 export function SmartRcClient() {
+  const [step, setStep] = useState<Step>("intro");
   const [form, setForm] = useState<SmartRcFormInput>(DEFAULT_SMART_RC_INPUT);
+  const [hasSavedDraft, setHasSavedDraft] = useState(false);
   const [hydrated, setHydrated] = useState(false);
+  const [formErrors, setFormErrors] = useState<string[]>([]);
   const [previewMode, setPreviewMode] = useState<PreviewMode>("flip");
+  const [sampleFlipped, setSampleFlipped] = useState(false);
   const [flipped, setFlipped] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [copiedCaption, setCopiedCaption] = useState(false);
@@ -58,18 +67,36 @@ export function SmartRcClient() {
 
   useEffect(() => {
     const saved = loadSmartRcDraft();
-    if (saved) setForm(saved);
+    if (saved) {
+      setForm(saved);
+      setHasSavedDraft(validateSmartRcInput(saved).length === 0);
+    } else {
+      setForm((prev) => ({ ...prev, roastIndex: pickRandomRoastIndex() }));
+    }
     setHydrated(true);
   }, []);
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || step === "intro") return;
     saveSmartRcDraft(form);
-  }, [form, hydrated]);
+    setHasSavedDraft(validateSmartRcInput(form).length === 0);
+  }, [form, hydrated, step]);
 
-  const vm = useMemo(() => buildSmartRcViewModel(form), [form]);
-  const validationErrors = useMemo(() => validateSmartRcInput(form), [form]);
+  const sampleVm = useMemo(
+    () => buildSmartRcViewModel(SAMPLE_SMART_RC_INPUT, { isSample: true }),
+    [],
+  );
+  const userVm = useMemo(() => buildSmartRcViewModel(form), [form]);
   const fileName = `tripmeter-${SMART_RC_YEAR}-rider-card.png`;
+
+  const goToStep = (next: Step) => {
+    setErrorMessage(null);
+    setStatusMessage(null);
+    setStep(next);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
 
   const flashStatus = (msg: string) => {
     setErrorMessage(null);
@@ -79,15 +106,40 @@ export function SmartRcClient() {
     }, 3200);
   };
 
-  const handleDownload = async () => {
-    if (validationErrors.length > 0) {
-      setErrorMessage(validationErrors[0]);
+  const handleFormChange = (next: SmartRcFormInput) => {
+    setForm(next);
+    if (formErrors.length > 0) {
+      setFormErrors([]);
+    }
+  };
+
+  const handleFormSubmit = () => {
+    const errors = validateSmartRcInput(form);
+    if (errors.length > 0) {
+      setFormErrors(errors);
       return;
     }
+    setFormErrors([]);
+    setFlipped(false);
+    goToStep("preview");
+  };
+
+  const handleReset = () => {
+    clearSmartRcDraft();
+    setForm({
+      ...DEFAULT_SMART_RC_INPUT,
+      roastIndex: pickRandomRoastIndex(form.roastIndex),
+    });
+    setFormErrors([]);
+    setHasSavedDraft(false);
+    setFlipped(false);
+  };
+
+  const handleDownload = async () => {
     setExporting(true);
     setErrorMessage(null);
     try {
-      const blob = await renderSmartRcStoryPng(vm);
+      const blob = await renderSmartRcStoryPng(userVm);
       triggerDownload(blob, fileName);
       flashStatus("9:16 PNG saved. Ready for Instagram Story & WhatsApp.");
     } catch {
@@ -98,14 +150,10 @@ export function SmartRcClient() {
   };
 
   const handleShare = async () => {
-    if (validationErrors.length > 0) {
-      setErrorMessage(validationErrors[0]);
-      return;
-    }
     setExporting(true);
     setErrorMessage(null);
     try {
-      const blob = await renderSmartRcStoryPng(vm);
+      const blob = await renderSmartRcStoryPng(userVm);
       const file = new File([blob], fileName, { type: "image/png" });
       const canShareFiles =
         typeof navigator !== "undefined" &&
@@ -116,8 +164,8 @@ export function SmartRcClient() {
       if (canShareFiles) {
         await navigator.share({
           files: [file],
-          title: `My ${vm.year} Rider & Machine Card`,
-          text: buildShareCaption(vm),
+          title: `My ${userVm.year} Rider & Machine Card`,
+          text: buildShareCaption(userVm),
         });
         flashStatus("Shared.");
       } else {
@@ -138,7 +186,7 @@ export function SmartRcClient() {
 
   const handleCopyCaption = async () => {
     try {
-      await navigator.clipboard.writeText(buildShareCaption(vm));
+      await navigator.clipboard.writeText(buildShareCaption(userVm));
       setCopiedCaption(true);
       flashStatus("Caption copied.");
       setTimeout(() => setCopiedCaption(false), 2000);
@@ -147,18 +195,10 @@ export function SmartRcClient() {
     }
   };
 
-  const handleReset = () => {
-    clearSmartRcDraft();
-    setForm(DEFAULT_SMART_RC_INPUT);
-    setFlipped(false);
-    setErrorMessage(null);
-    flashStatus("Cleared draft.");
-  };
-
   return (
     <div className="min-h-dvh bg-gradient-to-b from-[#f4f7fa] via-[#eef3f7] to-[#e7eef4] text-foreground">
       <header className="sticky top-0 z-20 border-b border-border/70 bg-card/85 backdrop-blur-md pt-[env(safe-area-inset-top,0px)]">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3 sm:px-6">
           <Link href="/" className="flex items-center gap-2">
             <Image
               src="/tripmeter-primary.svg"
@@ -182,24 +222,90 @@ export function SmartRcClient() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 py-6 pb-[calc(2.5rem+env(safe-area-inset-bottom,0px))] sm:px-6">
-        <div className="mb-6 space-y-1.5 text-center sm:text-left">
-          <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-0.5 font-mono text-[10px] font-bold tracking-wider text-racing-red">
-            <span className="size-1.5 rounded-full bg-racing-red" />
-            <span>{SMART_RC_YEAR} RIDER &amp; MACHINE CARD</span>
-          </div>
-          <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
-            Mint your {SMART_RC_YEAR} Smart RC Card
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Interactive flip card plus instant 9:16 PNG export for Instagram
-            Story and WhatsApp Status.
-          </p>
-        </div>
+      <main className="mx-auto max-w-3xl px-4 py-7 pb-[calc(3rem+env(safe-area-inset-bottom,0px))] sm:px-6 sm:py-10">
+        {step === "intro" ? (
+          <section className="flex flex-col items-center gap-6 text-center">
+            <div className="space-y-2">
+              <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-0.5 font-mono text-[10px] font-bold tracking-wider text-racing-red">
+                <span className="size-1.5 rounded-full bg-racing-red" />
+                <span>{SMART_RC_YEAR} RIDER &amp; MACHINE CARD</span>
+              </div>
+              <h1 className="text-3xl font-black tracking-tight sm:text-4xl">
+                Your {SMART_RC_YEAR} year, Smart RC style
+              </h1>
+              <p className="mx-auto max-w-md text-sm text-muted-foreground">
+                Flip the sample card below, then create your own and share a
+                9:16 story to Instagram &amp; WhatsApp. Free, no login.
+              </p>
+            </div>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
-          <section className="space-y-4">
-            <div className="flex flex-wrap items-center justify-center gap-2 lg:justify-start">
+            <div className="flex w-full max-w-[440px] flex-col items-center gap-3">
+              <SmartRcFlipCard
+                vm={sampleVm}
+                flipped={sampleFlipped}
+                onToggleFlip={() => setSampleFlipped((prev) => !prev)}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setSampleFlipped((prev) => !prev)}
+                className="rounded-full bg-card/85"
+              >
+                <RotateCw className="size-3.5" />
+                <span>{sampleFlipped ? "Show Front" : "Flip Sample Card"}</span>
+              </Button>
+            </div>
+
+            <div className="flex w-full max-w-xs flex-col gap-2.5 pt-1">
+              <Button
+                type="button"
+                size="lg"
+                onClick={() => goToStep("form")}
+                className="h-12 w-full justify-center gap-2 bg-racing-red font-bold text-white shadow-md shadow-racing-red/20 hover:bg-racing-red/90"
+              >
+                <span>Create mine</span>
+                <ArrowRight className="size-4" />
+              </Button>
+
+              {hasSavedDraft ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  onClick={() => goToStep("preview")}
+                  className="h-11 w-full justify-center gap-2 bg-card font-semibold"
+                >
+                  <span>Resume my card</span>
+                </Button>
+              ) : null}
+            </div>
+          </section>
+        ) : null}
+
+        {step === "form" ? (
+          <SmartRcForm
+            value={form}
+            errors={formErrors}
+            onChange={handleFormChange}
+            onSubmit={handleFormSubmit}
+            onBack={() => goToStep("intro")}
+            onReset={handleReset}
+          />
+        ) : null}
+
+        {step === "preview" ? (
+          <section className="mx-auto max-w-xl space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => goToStep("form")}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground transition hover:text-foreground"
+              >
+                <ArrowLeft className="size-3.5" />
+                <span>Edit details</span>
+              </button>
+
               <div className="inline-flex rounded-full border border-border bg-card p-1 text-xs shadow-2xs">
                 <button
                   type="button"
@@ -226,47 +332,54 @@ export function SmartRcClient() {
                   9:16 Story View
                 </button>
               </div>
-
-              {previewMode === "flip" ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setFlipped((prev) => !prev)}
-                  className="rounded-full"
-                >
-                  <RotateCw className="size-3.5" />
-                  <span>{flipped ? "Show Front" : "Flip to Back"}</span>
-                </Button>
-              ) : null}
             </div>
 
             {previewMode === "flip" ? (
-              <div className="flex flex-col items-center gap-3 rounded-2xl border border-border/70 bg-white/55 px-3 py-8 sm:px-6 lg:py-12">
+              <div className="flex flex-col items-center gap-3.5 rounded-2xl border border-border/70 bg-white/55 px-3 py-8 sm:px-6">
                 <SmartRcFlipCard
-                  vm={vm}
+                  vm={userVm}
                   flipped={flipped}
                   onToggleFlip={() => setFlipped((prev) => !prev)}
                 />
-                <p className="text-center text-xs text-muted-foreground">
-                  Tap card to flip between Front (flex &amp; identity) and Back
-                  (honest math &amp; roast).
-                </p>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setFlipped((prev) => !prev)}
+                    className="rounded-full bg-card"
+                  >
+                    <RotateCw className="size-3.5" />
+                    <span>{flipped ? "Show Front" : "Flip to Back"}</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => goToStep("form")}
+                    className="rounded-full bg-card"
+                  >
+                    <Pencil className="size-3.5" />
+                    <span>Edit</span>
+                  </Button>
+                </div>
               </div>
             ) : (
               <div className="mx-auto w-full max-w-[390px] space-y-4 rounded-[26px] border border-[#19344f]/10 bg-gradient-to-b from-[#f8fbfe] to-[#e6edf4] p-4 shadow-xl sm:p-5">
                 <div className="space-y-0.5 text-center">
                   <div className="font-mono text-[10px] font-bold tracking-[0.2em] text-racing-red">
-                    TRIPMETER • {vm.year} RECAP
+                    TRIPMETER • {userVm.year} RECAP
                   </div>
                   <div className="truncate text-lg font-extrabold tracking-tight text-[#141b24]">
-                    {vm.ownerName}&apos;s Official Rider Card
+                    {userVm.ownerName}&apos;s Official Rider Card
                   </div>
                 </div>
-                <SmartRcCardFront vm={vm} />
-                <SmartRcCardBack vm={vm} />
+                <SmartRcCardFront vm={userVm} />
+                <SmartRcCardBack vm={userVm} />
                 <div className="flex items-center justify-between px-1 pt-0.5 font-mono text-[10px] text-[#52606d]">
-                  <span className="truncate">{vm.handle || vm.displayReg}</span>
+                  <span className="truncate">
+                    {userVm.handle || userVm.displayReg}
+                  </span>
                   <span>GET YOURS · /CARD/2026</span>
                 </div>
               </div>
@@ -278,7 +391,7 @@ export function SmartRcClient() {
                 size="lg"
                 onClick={handleShare}
                 disabled={exporting}
-                className="h-11 flex-1 bg-racing-red font-bold text-white shadow-sm hover:bg-racing-red/90"
+                className="h-12 flex-1 bg-racing-red font-bold text-white shadow-sm hover:bg-racing-red/90"
               >
                 <Share2 className="size-4" />
                 <span>
@@ -291,7 +404,7 @@ export function SmartRcClient() {
                 size="lg"
                 onClick={handleDownload}
                 disabled={exporting}
-                className="h-11 flex-1 bg-card font-semibold"
+                className="h-12 flex-1 bg-card font-semibold"
               >
                 <Download className="size-4" />
                 <span>Download PNG</span>
@@ -301,7 +414,7 @@ export function SmartRcClient() {
                 variant="outline"
                 size="lg"
                 onClick={handleCopyCaption}
-                className="h-11 bg-card font-semibold"
+                className="h-12 bg-card font-semibold"
               >
                 {copiedCaption ? (
                   <Check className="size-4 text-[#166534]" />
@@ -360,15 +473,7 @@ export function SmartRcClient() {
               </Link>
             </div>
           </section>
-
-          <aside>
-            <SmartRcForm
-              value={form}
-              onChange={setForm}
-              onReset={handleReset}
-            />
-          </aside>
-        </div>
+        ) : null}
       </main>
     </div>
   );

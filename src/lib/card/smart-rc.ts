@@ -1,19 +1,19 @@
-import { BIKE_TEMPLATE_PRESETS } from "../os/presets.ts";
-
 export const SMART_RC_YEAR = 2026;
-export const SMART_RC_DRAFT_KEY = "tripmeter_smart_rc_2026_v1";
+export const SMART_RC_DRAFT_KEY = "tripmeter_smart_rc_2026_v2";
 export const SMART_RC_MAX_NAME_LENGTH = 28;
+export const SMART_RC_MAX_MAKE_LENGTH = 24;
+export const SMART_RC_MAX_MODEL_LENGTH = 28;
 export const SMART_RC_MAX_HANDLE_LENGTH = 24;
 export const SMART_RC_MAX_HIGHLIGHT_LENGTH = 40;
 export const SMART_RC_MAX_REG_LENGTH = 16;
 export const DEFAULT_PETROL_PRICE_INR = 103.5;
+export const DEFAULT_BASELINE_KML = 35;
 
 export interface SmartRcFormInput {
   ownerName: string;
   handle: string;
-  presetId: string;
-  customMake: string;
-  customModel: string;
+  make: string;
+  model: string;
   ridingSinceYear: number;
   distanceKm: number;
   totalSpendInr: number;
@@ -28,21 +28,10 @@ export interface SmartRcFormInput {
   photoDataUrl: string | null;
 }
 
-export interface SmartRcBikeProfile {
-  id: string;
-  label: string;
-  make: string;
-  model: string;
-  code: string;
-  baselineKml: number;
-  roastTitle: string;
-  roastNote: string;
-  footerFact: string;
-}
-
 export interface SmartRcRoast {
   title: string;
   note: string;
+  footerFact: string;
 }
 
 export interface SmartRcViewModel {
@@ -61,7 +50,7 @@ export interface SmartRcViewModel {
   accidentsCount: number;
   displayReg: string;
   photoDataUrl: string | null;
-  badgeText: "SELF-DECLARED";
+  badgeText: "SELF-DECLARED" | "SAMPLE CARD";
   archetypeTitle: string;
   stripeNote: string;
   footerFact: string;
@@ -76,100 +65,88 @@ export interface SmartRcViewModel {
   challanIsClean: boolean;
 }
 
-const BIKE_CARD_META: Record<
-  string,
-  Omit<SmartRcBikeProfile, "id" | "label" | "make" | "model">
-> = {
-  "re-himalayan-450": {
-    code: "ADV",
-    baselineKml: 31.4,
-    roastTitle: "Certified Chai-Stop Collector",
-    roastNote:
-      "Bought for Ladakh. Actually used for Sunday filter coffee & speed-breakers.",
+export const SMART_RC_ROASTS: SmartRcRoast[] = [
+  {
+    title: "Certified Chai-Stop Collector",
+    note: "Bought for Ladakh. Actually used for Sunday filter coffee & speed-breakers.",
     footerFact: "145 plates of momos or 1 Goa trip — chose petrol.",
   },
-  "ktm-duke-390": {
-    code: "STR",
-    baselineKml: 26.8,
-    roastTitle: "Redline & Regret Enthusiast",
-    roastNote:
-      "Radiator fan kicks on at traffic lights like it's launching a rocket.",
+  {
+    title: "Redline & Regret Enthusiast",
+    note: "Radiator fan kicks on at traffic lights like it's launching a rocket.",
     footerFact: "Fuel pump attendants now greet you by first name.",
   },
-  "re-hunter-350": {
-    code: "CLS",
-    baselineKml: 34.8,
-    roastTitle: "Golden-Hour Cafe Cruiser",
-    roastNote: "Pure exhaust thump, zero rush, and one questionable U-turn.",
+  {
+    title: "Golden-Hour Cafe Cruiser",
+    note: "Pure exhaust thump, zero rush, and one questionable U-turn.",
     footerFact: "Spent more on riding vibes than weekend cab fares.",
   },
-  "honda-activa-6g": {
-    code: "SCT",
-    baselineKml: 46.5,
-    roastTitle: "Silent Traffic Legend",
-    roastNote: "Carried groceries, two friends, a cylinder, and zero ego.",
+  {
+    title: "Silent Traffic Legend",
+    note: "Carried groceries, two friends, a cylinder, and zero ego.",
     footerFact: "Still cheaper per km than literally walking with chai.",
   },
-  "yamaha-r15-v4": {
-    code: "SPT",
-    baselineKml: 43.2,
-    roastTitle: "Aero-Tuck Commuter",
-    roastNote: "Full MotoGP tuck at 42 km/h in second gear. Back pain pending.",
+  {
+    title: "Aero-Tuck Commuter",
+    note: "Full MotoGP tuck at 42 km/h in second gear. Back pain pending.",
     footerFact: "Mileage of a commuter, drama of a superbike.",
   },
-};
-
-export const SMART_RC_BIKE_OPTIONS: SmartRcBikeProfile[] =
-  BIKE_TEMPLATE_PRESETS.map((preset) => {
-    const meta = BIKE_CARD_META[preset.id] ?? {
-      code: "MCW",
-      baselineKml: 35,
-      roastTitle: "Sunday Breakfast Raider",
-      roastNote: "Wakes up at 5:30 AM for 120 km rides and 2 idlis.",
-      footerFact: "Wallet cried a little. Helmet smile won every time.",
-    };
-    return {
-      id: preset.id,
-      label: preset.label,
-      make: preset.make,
-      model: preset.model,
-      ...meta,
-    };
-  });
-
-export const EXTRA_SMART_RC_ROASTS: SmartRcRoast[] = [
   {
     title: "Petrol Pump VIP Member",
     note: "UPI 'Paid to HPCL' appeared more than 'Good morning' texts.",
+    footerFact: "Wallet cried a little. Helmet smile won every time.",
   },
   {
     title: "Sunday Breakfast Raider",
     note: "Wakes up at 5:30 AM for 120 km rides and 2 idlis.",
+    footerFact: "Alarm snoozed for work, never for a sunrise ride.",
   },
   {
     title: "Pothole Slalom Athlete",
     note: "Suspension worked harder than office Wi-Fi all year.",
+    footerFact: "Knows every speed-breaker in a 15 km radius by name.",
   },
   {
     title: "Zero-Ego Mile Muncher",
     note: "Checked tyre pressure twice a month like a real adult.",
+    footerFact: "Chain lube bottle lasted longer than most gym passes.",
   },
   {
     title: "EMI & Happy Miles Club",
     note: "Wallet cried a little. Helmet smile won every time.",
+    footerFact: "Financial advisor blocked your number. Worth it.",
   },
   {
     title: "Monsoon Waterproof Myth",
     note: "Raincoat stayed in the bag until 30 seconds after the downpour.",
+    footerFact: "Shoes still drying from that one August evening.",
   },
 ];
+
+export const SAMPLE_SMART_RC_INPUT: SmartRcFormInput = {
+  ownerName: "Aarav",
+  handle: "@ridewithaarav",
+  make: "Royal Enfield",
+  model: "Himalayan 450",
+  ridingSinceYear: 2019,
+  distanceKm: 8420,
+  totalSpendInr: 46500,
+  challansCount: 1,
+  accidentsCount: 0,
+  regNumber: "KA 01 JS 4842",
+  hideReg: true,
+  avgMileageKml: 31.4,
+  fuelSpentInr: 28200,
+  highlightNote: "",
+  roastIndex: 0,
+  photoDataUrl: null,
+};
 
 export const DEFAULT_SMART_RC_INPUT: SmartRcFormInput = {
   ownerName: "",
   handle: "",
-  presetId: "re-himalayan-450",
-  customMake: "",
-  customModel: "",
+  make: "",
+  model: "",
   ridingSinceYear: 2022,
   distanceKm: 4200,
   totalSpendInr: 24500,
@@ -180,7 +157,7 @@ export const DEFAULT_SMART_RC_INPUT: SmartRcFormInput = {
   avgMileageKml: null,
   fuelSpentInr: null,
   highlightNote: "",
-  roastIndex: -1,
+  roastIndex: 0,
   photoDataUrl: null,
 };
 
@@ -223,33 +200,57 @@ export function maskRegistrationNumber(raw: string, hideReg: boolean): string {
   return district ? `${head} ${district} •• ••${tail}` : `${head} •• ••${tail}`;
 }
 
-export function resolveBikeProfile(
-  input: SmartRcFormInput,
-): SmartRcBikeProfile {
-  if (input.presetId === "custom") {
-    const make = input.customMake.trim() || "Custom";
-    const model = input.customModel.trim() || "Two-Wheeler";
-    return {
-      id: "custom",
-      label: `${make} ${model}`.trim(),
-      make,
-      model,
-      code: "MCW",
-      baselineKml: 35,
-      roastTitle: "Garage Custom Legend",
-      roastNote: "Off-preset bike. Clearly knows things the brochure doesn't.",
-      footerFact: "Wallet cried a little. Helmet smile won every time.",
-    };
+export function inferBikeCode(make: string, model: string): string {
+  const combined = `${make} ${model}`.toLowerCase();
+  if (
+    /activa|jupiter|access|ntorq|aerox|ather|ola|chetak|burgman/.test(combined)
+  ) {
+    return "SCT";
   }
-  return (
-    SMART_RC_BIKE_OPTIONS.find((item) => item.id === input.presetId) ??
-    SMART_RC_BIKE_OPTIONS[0]
-  );
+  if (
+    /himalayan|xpulse|v-strom|tiger|gs\b|tenere|scrambler|adv/.test(combined)
+  ) {
+    return "ADV";
+  }
+  if (
+    /duke|mt-?15|mt-?03|apache|pulsar|ns\d|fz\b|hornet|cb300r/.test(combined)
+  ) {
+    return "STR";
+  }
+  if (
+    /r15|rr\s?310|rs\s?200|ninja|rc\s?\d|cbr|panigale|gt\s?650/.test(combined)
+  ) {
+    return "SPT";
+  }
+  if (
+    /hunter|classic|bullet|meteor|cb350|hness|ronin|interceptor|jawa|yezdi/.test(
+      combined,
+    )
+  ) {
+    return "CLS";
+  }
+  return "MCW";
+}
+
+export function resolveRoast(index: number): SmartRcRoast {
+  const normalized =
+    ((Math.round(index) % SMART_RC_ROASTS.length) + SMART_RC_ROASTS.length) %
+    SMART_RC_ROASTS.length;
+  return SMART_RC_ROASTS[normalized];
+}
+
+export function pickRandomRoastIndex(excludeIndex?: number): number {
+  const total = SMART_RC_ROASTS.length;
+  if (total <= 1) return 0;
+  let next = Math.floor(Math.random() * total);
+  if (excludeIndex !== undefined && next === excludeIndex) {
+    next = (next + 1 + Math.floor(Math.random() * (total - 1))) % total;
+  }
+  return next;
 }
 
 export function nextRoastIndex(current: number): number {
-  if (current >= EXTRA_SMART_RC_ROASTS.length - 1) return -1;
-  return current + 1;
+  return (Math.max(0, Math.round(current)) + 1) % SMART_RC_ROASTS.length;
 }
 
 export function validateSmartRcInput(input: SmartRcFormInput): string[] {
@@ -257,7 +258,10 @@ export function validateSmartRcInput(input: SmartRcFormInput): string[] {
   if (!input.ownerName.trim()) {
     errors.push("Enter rider name.");
   }
-  if (input.presetId === "custom" && !input.customModel.trim()) {
+  if (!input.make.trim()) {
+    errors.push("Enter bike maker.");
+  }
+  if (!input.model.trim()) {
     errors.push("Enter bike model.");
   }
   if (!Number.isFinite(input.distanceKm) || input.distanceKm <= 0) {
@@ -269,8 +273,13 @@ export function validateSmartRcInput(input: SmartRcFormInput): string[] {
   return errors;
 }
 
-export function buildSmartRcViewModel(raw: SmartRcFormInput): SmartRcViewModel {
-  const profile = resolveBikeProfile(raw);
+export function buildSmartRcViewModel(
+  raw: SmartRcFormInput,
+  options?: { isSample?: boolean },
+): SmartRcViewModel {
+  const make = raw.make.trim().slice(0, SMART_RC_MAX_MAKE_LENGTH) || "Custom";
+  const model =
+    raw.model.trim().slice(0, SMART_RC_MAX_MODEL_LENGTH) || "Two-Wheeler";
   const ownerName =
     raw.ownerName.trim().slice(0, SMART_RC_MAX_NAME_LENGTH) || "Rider";
   const handle = normalizeHandle(raw.handle);
@@ -293,7 +302,7 @@ export function buildSmartRcViewModel(raw: SmartRcFormInput): SmartRcViewModel {
     raw.avgMileageKml > 0;
   const mileageKml = hasCustomMileage
     ? Math.round(clampNumber(raw.avgMileageKml as number, 3, 120) * 10) / 10
-    : profile.baselineKml;
+    : DEFAULT_BASELINE_KML;
   const mileageEstimated = !hasCustomMileage;
 
   const litresEstimated =
@@ -311,11 +320,7 @@ export function buildSmartRcViewModel(raw: SmartRcFormInput): SmartRcViewModel {
   const fuelEstimated = !hasCustomFuel;
   const otherSpendInr = Math.max(0, totalSpendInr - fuelSpendInr);
 
-  const roast: SmartRcRoast =
-    raw.roastIndex >= 0 && raw.roastIndex < EXTRA_SMART_RC_ROASTS.length
-      ? EXTRA_SMART_RC_ROASTS[raw.roastIndex]
-      : { title: profile.roastTitle, note: profile.roastNote };
-
+  const roast = resolveRoast(raw.roastIndex);
   const customHighlight = raw.highlightNote
     .trim()
     .slice(0, SMART_RC_MAX_HIGHLIGHT_LENGTH);
@@ -329,10 +334,10 @@ export function buildSmartRcViewModel(raw: SmartRcFormInput): SmartRcViewModel {
     year: SMART_RC_YEAR,
     ownerName,
     handle,
-    make: profile.make,
-    model: profile.model,
-    bikeLabel: profile.model,
-    bikeCode: profile.code,
+    make,
+    model,
+    bikeLabel: model,
+    bikeCode: inferBikeCode(make, model),
     ridingSinceYear,
     distanceKm,
     totalSpendInr,
@@ -341,10 +346,10 @@ export function buildSmartRcViewModel(raw: SmartRcFormInput): SmartRcViewModel {
     accidentsCount,
     displayReg: maskRegistrationNumber(raw.regNumber, raw.hideReg),
     photoDataUrl: raw.photoDataUrl,
-    badgeText: "SELF-DECLARED",
+    badgeText: options?.isSample ? "SAMPLE CARD" : "SELF-DECLARED",
     archetypeTitle: roast.title,
     stripeNote: customHighlight || roast.note,
-    footerFact: profile.footerFact,
+    footerFact: roast.footerFact,
     mileageKml,
     mileageEstimated,
     litresEstimated,
@@ -368,7 +373,7 @@ export function formatNumberIn(value: number): string {
 export function buildShareCaption(vm: SmartRcViewModel): string {
   const handlePart = vm.handle ? ` (${vm.handle})` : "";
   return [
-    `My ${vm.year} Rider & Machine Card — ${vm.bikeLabel}`,
+    `My ${vm.year} Rider & Machine Card — ${vm.make} ${vm.model}`,
     `${formatNumberIn(vm.distanceKm)} km · ${formatInr(vm.totalSpendInr)} · ₹${vm.costPerKmInr.toFixed(1)}/km`,
     `Endorsed: ${vm.archetypeTitle}${handlePart}`,
     `Made with tripmeter`,
