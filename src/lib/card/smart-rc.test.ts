@@ -52,6 +52,7 @@ test("buildSmartRcViewModel computes cost per km and handles zero distance", () 
   assert.equal(vm.costPerKmInr, 5);
   assert.equal(vm.handle, "@uranian");
   assert.equal(vm.bikeCode, "ADV");
+  assert.equal(vm.bikeClassDisplay, "Adventure (ADV)");
   assert.equal(vm.displayCityCode, "KA01");
   assert.equal(vm.challanIsClean, false);
   assert.equal(vm.challanStatus, "2 PAID");
@@ -78,6 +79,7 @@ test("buildSmartRcViewModel computes cost per km and handles zero distance", () 
     bikeClass: "TRG",
   });
   assert.equal(overrideClassVm.bikeCode, "TRG");
+  assert.equal(overrideClassVm.bikeClassDisplay, "Tourer (TRG)");
 
   const zeroKm = buildSmartRcViewModel({
     ...DEFAULT_SMART_RC_INPUT,

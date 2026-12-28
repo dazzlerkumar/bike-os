@@ -83,18 +83,18 @@ export function SmartRcCardFront({
           <div className="flex items-start justify-between gap-2 border-b border-[#1b3f5e]/18 pb-1.5 sm:pb-2">
             <div className="min-w-0">
               <div className="font-mono text-[6.5px] font-semibold uppercase tracking-[0.14em] text-[#355b7d] sm:text-[7.5px]">
-                City Code
+                Name
               </div>
-              <div className="mt-0.5 truncate font-mono text-[12px] font-bold leading-none tracking-[0.04em] text-[#141b24] tabular-nums sm:text-[16px]">
-                {vm.displayCityCode}
+              <div className="mt-0.5 truncate text-[13px] font-extrabold uppercase leading-none tracking-[0.02em] text-[#141b24] sm:text-[16px]">
+                {vm.ownerName}
               </div>
             </div>
             <div className="shrink-0 text-right">
               <div className="font-mono text-[6.5px] font-semibold uppercase tracking-[0.14em] text-[#355b7d] sm:text-[7.5px]">
-                Class
+                City Code
               </div>
-              <div className="mt-0.5 font-mono text-[12px] font-bold leading-none text-[#141b24] sm:text-[16px]">
-                {vm.bikeCode}
+              <div className="mt-0.5 font-mono text-[12px] font-bold leading-none tracking-[0.04em] text-[#141b24] tabular-nums sm:text-[16px]">
+                {vm.displayCityCode}
               </div>
             </div>
           </div>
@@ -104,19 +104,19 @@ export function SmartRcCardFront({
               <div className="space-y-1.5 sm:space-y-2.5">
                 <div className="min-w-0">
                   <div className="font-mono text-[6.5px] font-semibold uppercase tracking-[0.14em] text-[#355b7d] sm:text-[7.5px]">
-                    Name
+                    Machine
                   </div>
-                  <div className="mt-0.5 truncate text-[13px] font-extrabold uppercase leading-none tracking-[0.02em] text-[#141b24] sm:text-[16px]">
-                    {vm.ownerName}
+                  <div className="mt-0.5 truncate text-[12px] font-extrabold uppercase leading-none tracking-[0.02em] text-[#141b24] sm:text-[14px]">
+                    {vm.bikeLabel}
                   </div>
                 </div>
 
                 <div className="min-w-0">
                   <div className="font-mono text-[6.5px] font-semibold uppercase tracking-[0.14em] text-[#355b7d] sm:text-[7.5px]">
-                    Machine
+                    Class
                   </div>
-                  <div className="mt-0.5 truncate text-[11px] font-extrabold uppercase leading-none tracking-[0.02em] text-[#141b24] sm:text-[13px]">
-                    {vm.bikeLabel}
+                  <div className="mt-0.5 truncate text-[10.5px] font-extrabold uppercase leading-none tracking-[0.02em] text-[#141b24] sm:text-[12px]">
+                    {vm.bikeClassDisplay}
                   </div>
                 </div>
               </div>

@@ -31,19 +31,24 @@ export interface SmartRcFormInput {
 
 export interface SmartRcBikeClassOption {
   code: string;
+  name: string;
   label: string;
 }
 
 export const SMART_RC_BIKE_CLASSES: SmartRcBikeClassOption[] = [
-  { code: "ADV", label: "ADV — Adventure" },
-  { code: "CLS", label: "CLS — Cruiser / Classic" },
-  { code: "STR", label: "STR — Street / Naked" },
-  { code: "SPT", label: "SPT — Sport" },
-  { code: "TRG", label: "TRG — Tourer" },
-  { code: "OFF", label: "OFF — Dual-Sport / Dirt" },
-  { code: "SCT", label: "SCT — Scooter" },
-  { code: "EV", label: "EV — Electric" },
-  { code: "MCW", label: "MCW — Standard / Commuter" },
+  { code: "ADV", name: "Adventure", label: "ADV — Adventure" },
+  { code: "CLS", name: "Cruiser / Classic", label: "CLS — Cruiser / Classic" },
+  { code: "STR", name: "Street / Naked", label: "STR — Street / Naked" },
+  { code: "SPT", name: "Sport", label: "SPT — Sport" },
+  { code: "TRG", name: "Tourer", label: "TRG — Tourer" },
+  { code: "OFF", name: "Dual-Sport / Dirt", label: "OFF — Dual-Sport / Dirt" },
+  { code: "SCT", name: "Scooter", label: "SCT — Scooter" },
+  { code: "EV", name: "Electric", label: "EV — Electric" },
+  {
+    code: "MCW",
+    name: "Standard / Commuter",
+    label: "MCW — Standard / Commuter",
+  },
 ];
 
 export interface SmartRcRoast {
@@ -60,6 +65,7 @@ export interface SmartRcViewModel {
   model: string;
   bikeLabel: string;
   bikeCode: string;
+  bikeClassDisplay: string;
   ridingSinceYear: number;
   distanceKm: number;
   totalSpendInr: number;
@@ -332,10 +338,18 @@ export function buildSmartRcViewModel(
     : `${challansCount} challan${challansCount === 1 ? "" : "s"} — traffic police thank you.`;
 
   const selectedClass = raw.bikeClass.trim().toUpperCase();
-  const isValidClass = SMART_RC_BIKE_CLASSES.some(
+  const matchedOption = SMART_RC_BIKE_CLASSES.find(
     (option) => option.code === selectedClass,
   );
-  const bikeCode = isValidClass ? selectedClass : inferBikeCode(make, model);
+  const bikeCode = matchedOption
+    ? matchedOption.code
+    : inferBikeCode(make, model);
+  const resolvedClassOption =
+    matchedOption ??
+    SMART_RC_BIKE_CLASSES.find((option) => option.code === bikeCode);
+  const bikeClassDisplay = resolvedClassOption
+    ? `${resolvedClassOption.name} (${resolvedClassOption.code})`
+    : bikeCode;
 
   return {
     year: SMART_RC_YEAR,
@@ -345,6 +359,7 @@ export function buildSmartRcViewModel(
     model,
     bikeLabel: model,
     bikeCode,
+    bikeClassDisplay,
     ridingSinceYear,
     distanceKm,
     totalSpendInr,

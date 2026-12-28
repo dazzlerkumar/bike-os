@@ -295,22 +295,23 @@ function drawFrontCard(
   ctx.textBaseline = "top";
   ctx.fillStyle = "#355b7d";
   ctx.font = `600 16px ${MONO_STACK}`;
-  ctx.fillText("CITY CODE", infoX, photoY + 4);
+  ctx.fillText("NAME", infoX, photoY + 4);
 
   ctx.textAlign = "right";
-  ctx.fillText("CLASS", innerRight, photoY + 4);
+  ctx.fillText("CITY CODE", innerRight, photoY + 4);
 
   ctx.textAlign = "left";
   ctx.fillStyle = "#141b24";
-  ctx.font = `700 34px ${MONO_STACK}`;
+  ctx.font = `800 34px ${SANS_STACK}`;
   ctx.fillText(
-    fitText(ctx, vm.displayCityCode, infoW * 0.72),
+    fitText(ctx, vm.ownerName.toUpperCase(), infoW * 0.72),
     infoX,
     photoY + 26,
   );
 
   ctx.textAlign = "right";
-  ctx.fillText(vm.bikeCode, innerRight, photoY + 26);
+  ctx.font = `700 34px ${MONO_STACK}`;
+  ctx.fillText(vm.displayCityCode, innerRight, photoY + 26);
 
   const row1LineY = photoY + 80;
   ctx.strokeStyle = "rgba(27, 63, 94, 0.18)";
@@ -370,24 +371,24 @@ function drawFrontCard(
   ctx.textBaseline = "top";
   ctx.fillStyle = "#355b7d";
   ctx.font = `600 16px ${MONO_STACK}`;
-  ctx.fillText("NAME", infoX, row1LineY + 26);
+  ctx.fillText("MACHINE", infoX, row1LineY + 26);
 
   ctx.fillStyle = "#141b24";
-  ctx.font = `800 34px ${SANS_STACK}`;
+  ctx.font = `800 31px ${SANS_STACK}`;
   ctx.fillText(
-    fitText(ctx, vm.ownerName.toUpperCase(), leftDataMaxW),
+    fitText(ctx, vm.bikeLabel.toUpperCase(), leftDataMaxW),
     infoX,
     row1LineY + 48,
   );
 
   ctx.fillStyle = "#355b7d";
   ctx.font = `600 16px ${MONO_STACK}`;
-  ctx.fillText("MACHINE", infoX, row1LineY + 104);
+  ctx.fillText("CLASS", infoX, row1LineY + 104);
 
   ctx.fillStyle = "#141b24";
-  ctx.font = `800 28px ${SANS_STACK}`;
+  ctx.font = `800 24px ${SANS_STACK}`;
   ctx.fillText(
-    fitText(ctx, vm.bikeLabel.toUpperCase(), leftDataMaxW),
+    fitText(ctx, vm.bikeClassDisplay.toUpperCase(), leftDataMaxW),
     infoX,
     row1LineY + 126,
   );
