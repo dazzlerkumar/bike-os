@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { renderSmartRcStoryPng } from "@/lib/card/render-story-png";
 import {
@@ -65,6 +65,12 @@ export function SmartRcClient() {
   const [copiedCaption, setCopiedCaption] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [cachedPng, setCachedPng] = useState<{
+    key: string;
+    blob: Blob;
+  } | null>(null);
+  const statusTimerRef = useRef<number | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     const saved = loadSmartRcDraft();
@@ -88,21 +94,54 @@ export function SmartRcClient() {
     [],
   );
   const userVm = useMemo(() => buildSmartRcViewModel(form), [form]);
+  const renderKey = useMemo(() => JSON.stringify(userVm), [userVm]);
   const fileName = `tripmeter-${SMART_RC_YEAR}-rider-card.png`;
+
+  useEffect(() => {
+    if (step !== "preview") return;
+    let active = true;
+    renderSmartRcStoryPng(userVm)
+      .then((blob) => {
+        if (active) setCachedPng({ key: renderKey, blob });
+      })
+      .catch(() => {
+        if (active) setCachedPng(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [step, userVm, renderKey]);
+
+  useEffect(() => {
+    return () => {
+      if (statusTimerRef.current !== null) {
+        window.clearTimeout(statusTimerRef.current);
+      }
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   const goToStep = (next: Step) => {
     setErrorMessage(null);
     setStatusMessage(null);
     setStep(next);
     if (typeof window !== "undefined") {
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      const reduced = window.matchMedia?.(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
     }
   };
 
   const flashStatus = (msg: string) => {
     setErrorMessage(null);
     setStatusMessage(msg);
-    setTimeout(() => {
+    if (statusTimerRef.current !== null) {
+      window.clearTimeout(statusTimerRef.current);
+    }
+    statusTimerRef.current = window.setTimeout(() => {
       setStatusMessage((curr) => (curr === msg ? null : curr));
     }, 3200);
   };
@@ -136,11 +175,20 @@ export function SmartRcClient() {
     setFlipped(false);
   };
 
+  const getStoryBlob = async (): Promise<Blob> => {
+    if (cachedPng && cachedPng.key === renderKey) {
+      return cachedPng.blob;
+    }
+    const blob = await renderSmartRcStoryPng(userVm);
+    setCachedPng({ key: renderKey, blob });
+    return blob;
+  };
+
   const handleDownload = async () => {
     setExporting(true);
     setErrorMessage(null);
     try {
-      const blob = await renderSmartRcStoryPng(userVm);
+      const blob = await getStoryBlob();
       triggerDownload(blob, fileName);
       flashStatus("9:16 PNG saved. Ready for Instagram Story & WhatsApp.");
     } catch {
@@ -153,8 +201,12 @@ export function SmartRcClient() {
   const handleShare = async () => {
     setExporting(true);
     setErrorMessage(null);
+    let readyBlob: Blob | null = null;
     try {
-      const blob = await renderSmartRcStoryPng(userVm);
+      readyBlob =
+        cachedPng && cachedPng.key === renderKey ? cachedPng.blob : null;
+      const blob = readyBlob ?? (await getStoryBlob());
+      readyBlob = blob;
       const file = new File([blob], fileName, { type: "image/png" });
       const canShareFiles =
         typeof navigator !== "undefined" &&
@@ -179,6 +231,13 @@ export function SmartRcClient() {
       if (err instanceof Error && err.name === "AbortError") {
         return;
       }
+      if (readyBlob) {
+        triggerDownload(readyBlob, fileName);
+        flashStatus(
+          "Downloaded 9:16 PNG — share directly in Instagram or WhatsApp.",
+        );
+        return;
+      }
       setErrorMessage("Sharing failed. Use Download PNG instead.");
     } finally {
       setExporting(false);
@@ -190,14 +249,19 @@ export function SmartRcClient() {
       await navigator.clipboard.writeText(buildShareCaption(userVm));
       setCopiedCaption(true);
       flashStatus("Caption copied.");
-      setTimeout(() => setCopiedCaption(false), 2000);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopiedCaption(false);
+      }, 2000);
     } catch {
       setErrorMessage("Could not copy caption on this browser.");
     }
   };
 
   return (
-    <div className="min-h-dvh bg-gradient-to-b from-[#f4f7fa] via-[#eef3f7] to-[#e7eef4] text-foreground">
+    <div className="min-h-dvh bg-gradient-to-b from-[#f4f7fa] via-[#eef3f7] to-[#e7eef4] text-[#141b24]">
       <header className="sticky top-0 z-20 border-b border-border/70 bg-card/85 backdrop-blur-md pt-[env(safe-area-inset-top,0px)]">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3 sm:px-6">
           <Link href="/" className="flex items-center gap-2">

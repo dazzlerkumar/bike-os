@@ -562,8 +562,7 @@ export function buildSmartRcViewModel(
   const rawFuelSpend = hasCustomFuel
     ? Math.round(raw.fuelSpentInr as number)
     : Math.round(litresEstimated * DEFAULT_PETROL_PRICE_INR);
-  const fuelSpendInr =
-    totalSpendInr > 0 ? Math.min(rawFuelSpend, totalSpendInr) : rawFuelSpend;
+  const fuelSpendInr = Math.min(rawFuelSpend, totalSpendInr);
   const fuelEstimated = !hasCustomFuel;
   const otherSpendInr = Math.max(0, totalSpendInr - fuelSpendInr);
 
@@ -656,13 +655,86 @@ export function buildShareCaption(vm: SmartRcViewModel): string {
   ].join("\n");
 }
 
+const SAFE_PHOTO_DATA_URL_RE =
+  /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+
+export function isSafePhotoDataUrl(value: unknown): value is string {
+  return typeof value === "string" && SAFE_PHOTO_DATA_URL_RE.test(value);
+}
+
+function asString(value: unknown, fallback = ""): string {
+  return typeof value === "string" ? value : fallback;
+}
+
+function asFiniteNumber(value: unknown, fallback: number): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+
+function asNullableNumber(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+export function sanitizeSmartRcDraft(raw: unknown): SmartRcFormInput | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+  const photo = isSafePhotoDataUrl(obj.photoDataUrl) ? obj.photoDataUrl : null;
+  const rawRoast = asFiniteNumber(obj.roastIndex, 0);
+  const roastIndex =
+    rawRoast >= 0 && rawRoast < SMART_RC_ROASTS.length
+      ? Math.round(rawRoast)
+      : 0;
+
+  return {
+    ownerName: asString(obj.ownerName).slice(0, SMART_RC_MAX_NAME_LENGTH),
+    handle: asString(obj.handle).slice(0, SMART_RC_MAX_HANDLE_LENGTH),
+    make: asString(obj.make).slice(0, SMART_RC_MAX_MAKE_LENGTH),
+    model: asString(obj.model).slice(0, SMART_RC_MAX_MODEL_LENGTH),
+    bikeClass: asString(obj.bikeClass).slice(0, 6),
+    ridingSinceYear: Math.round(
+      clampNumber(
+        asFiniteNumber(
+          obj.ridingSinceYear,
+          DEFAULT_SMART_RC_INPUT.ridingSinceYear,
+        ),
+        1970,
+        SMART_RC_YEAR,
+      ),
+    ),
+    distanceKm: clampNumber(
+      asFiniteNumber(obj.distanceKm, DEFAULT_SMART_RC_INPUT.distanceKm),
+      0,
+      500_000,
+    ),
+    totalSpendInr: clampNumber(
+      asFiniteNumber(obj.totalSpendInr, DEFAULT_SMART_RC_INPUT.totalSpendInr),
+      0,
+      50_000_000,
+    ),
+    challansCount: Math.round(
+      clampNumber(asFiniteNumber(obj.challansCount, 0), 0, 999),
+    ),
+    accidentsCount: Math.round(
+      clampNumber(asFiniteNumber(obj.accidentsCount, 0), 0, 99),
+    ),
+    cityCode: asString(obj.cityCode).slice(0, SMART_RC_MAX_CITY_CODE_LENGTH),
+    avgMileageKml: asNullableNumber(obj.avgMileageKml),
+    fuelSpentInr: asNullableNumber(obj.fuelSpentInr),
+    highlightNote: asString(obj.highlightNote).slice(
+      0,
+      SMART_RC_MAX_HIGHLIGHT_LENGTH,
+    ),
+    roastIndex,
+    photoDataUrl: photo,
+  };
+}
+
 export function loadSmartRcDraft(): SmartRcFormInput | null {
   if (typeof window === "undefined") return null;
   try {
     const raw = window.localStorage.getItem(SMART_RC_DRAFT_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<SmartRcFormInput>;
-    return { ...DEFAULT_SMART_RC_INPUT, ...parsed };
+    const parsed: unknown = JSON.parse(raw);
+    return sanitizeSmartRcDraft(parsed);
   } catch {
     return null;
   }

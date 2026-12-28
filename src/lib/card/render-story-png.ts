@@ -221,12 +221,30 @@ function drawBikePlaceholder(
   ctx.fillText(bikeCode, cx, y + h * 0.72);
 }
 
-function resolveCondensedFont(): string {
-  if (typeof document === "undefined") return CONDENSED_STACK;
-  const el = document.querySelector(".font-card-condensed");
-  if (!el) return CONDENSED_STACK;
-  const computed = getComputedStyle(el).fontFamily;
-  return computed ? `${computed}, ${CONDENSED_STACK}` : CONDENSED_STACK;
+function resolveCanvasFonts(): {
+  sans: string;
+  mono: string;
+  condensed: string;
+} {
+  if (typeof document === "undefined") {
+    return { sans: SANS_STACK, mono: MONO_STACK, condensed: CONDENSED_STACK };
+  }
+  const sansEl = document.body;
+  const sansComputed = sansEl ? getComputedStyle(sansEl).fontFamily : "";
+  const monoEl = document.querySelector(".font-mono");
+  const monoComputed = monoEl ? getComputedStyle(monoEl).fontFamily : "";
+  const condensedEl = document.querySelector(".font-card-condensed");
+  const condensedComputed = condensedEl
+    ? getComputedStyle(condensedEl).fontFamily
+    : "";
+
+  return {
+    sans: sansComputed ? `${sansComputed}, ${SANS_STACK}` : SANS_STACK,
+    mono: monoComputed ? `${monoComputed}, ${MONO_STACK}` : MONO_STACK,
+    condensed: condensedComputed
+      ? `${condensedComputed}, ${CONDENSED_STACK}`
+      : CONDENSED_STACK,
+  };
 }
 
 function drawFrontCard(
@@ -237,8 +255,9 @@ function drawFrontCard(
   w: number,
   h: number,
   photoImg: HTMLImageElement | null,
-  condensedFont: string,
+  fonts: { sans: string; mono: string; condensed: string },
 ) {
+  const { sans, mono, condensed } = fonts;
   drawCardBase(ctx, x, y, w, h);
 
   const pad = 42;
@@ -253,18 +272,18 @@ function drawFrontCard(
   ctx.fillText("STATE OF", innerX, topY);
 
   ctx.fillStyle = "#1b3f5e";
-  ctx.font = `800 50px ${condensedFont}`;
+  ctx.font = `800 50px ${condensed}`;
   ctx.textBaseline = "alphabetic";
   ctx.fillText("RIDERS", innerX, topY + 60);
 
   ctx.textAlign = "right";
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = "#141b24";
-  ctx.font = `800 34px ${SANS_STACK}`;
+  ctx.font = `800 34px ${sans}`;
   ctx.fillText("RIDE CARD", innerRight, topY + 38);
 
   ctx.fillStyle = "#355b7d";
-  ctx.font = `600 18px ${MONO_STACK}`;
+  ctx.font = `600 18px ${mono}`;
   ctx.fillText(String(vm.year), innerRight, topY + 60);
 
   const headerLineY = topY + 76;
@@ -429,12 +448,18 @@ function drawFrontCard(
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   ctx.fillStyle = "#1b3f5e";
-  ctx.font = `600 18px ${MONO_STACK}`;
+  ctx.font = `600 18px ${mono}`;
+  const rightFooterText = fitText(
+    ctx,
+    (vm.handle || "TRIPMETER").toUpperCase(),
+    240,
+  );
+  const rightFooterW = ctx.measureText(rightFooterText).width;
   ctx.fillText(
     fitText(
       ctx,
       `MCWG · ${vm.archetypeTitle.toUpperCase()}`,
-      w - pad * 2 - 220,
+      w - pad * 2 - rightFooterW - 28,
     ),
     innerX,
     footerLineY + 52,
@@ -442,11 +467,7 @@ function drawFrontCard(
 
   ctx.textAlign = "right";
   ctx.fillStyle = "#355b7d";
-  ctx.fillText(
-    (vm.handle || "TRIPMETER").toUpperCase(),
-    innerRight,
-    footerLineY + 52,
-  );
+  ctx.fillText(rightFooterText, innerRight, footerLineY + 52);
 }
 
 const CANVAS_BADGE_TONES: Record<
@@ -753,7 +774,7 @@ export async function renderSmartRcStoryPng(
   const frontY = 330;
   const backY = frontY + CARD_HEIGHT + 74;
 
-  const condensedFont = resolveCondensedFont();
+  const fonts = resolveCanvasFonts();
   drawFrontCard(
     ctx,
     vm,
@@ -762,21 +783,27 @@ export async function renderSmartRcStoryPng(
     CARD_WIDTH,
     CARD_HEIGHT,
     photoImg,
-    condensedFont,
+    fonts,
   );
   drawBackCard(ctx, vm, CARD_X, backY, CARD_WIDTH, CARD_HEIGHT);
 
   const footerY = STORY_HEIGHT - 138;
   ctx.textBaseline = "middle";
-  ctx.font = `700 24px ${MONO_STACK}`;
+  ctx.font = `700 24px ${fonts.mono}`;
   ctx.fillStyle = "#52606d";
-  ctx.textAlign = "left";
-  ctx.fillText(vm.handle || vm.displayCityCode, CARD_X + 8, footerY);
-
   ctx.textAlign = "right";
-  ctx.fillText(
+  const urlFooter = fitText(
+    ctx,
     `${SMART_RC_SITE_HOST}/card/2026`,
-    STORY_WIDTH - CARD_X - 8,
+    CARD_WIDTH * 0.62,
+  );
+  const urlFooterW = ctx.measureText(urlFooter).width;
+  ctx.fillText(urlFooter, STORY_WIDTH - CARD_X - 8, footerY);
+
+  ctx.textAlign = "left";
+  ctx.fillText(
+    fitText(ctx, vm.handle || vm.displayCityCode, CARD_WIDTH - urlFooterW - 36),
+    CARD_X + 8,
     footerY,
   );
 

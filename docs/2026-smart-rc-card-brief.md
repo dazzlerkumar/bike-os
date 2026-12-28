@@ -1,6 +1,6 @@
 # 2026 Smart RC / Rider Licence Card — Discovery Brief
 
-Status: Approved at Gate 1 (Architecture) · Slice 1 in Implementation
+Status: Approved at Gate 1 (Architecture) · Slice 1 Implemented (hardening fixes applied)
 Owner: Product Manager
 Reference Prototype: `2026-smart-rc-card.html` (session artifact)
 
@@ -39,14 +39,15 @@ Smart RC / Indian Driving Licence metaphor fits `tripmeter` brand natively (`pol
      - Model (`text`, free entry, no dropdown)
      - 2026 Distance (`number`, `km`, `> 0`)
      - Total 2026 Spend (`number`, `INR`, `>= 0`; helper: fuel + service + mods)
+     - Riding Since Year (`number`, `1970–2026`)
+     - Motorcycle Class (`select`: `ADV`, `CLS`, `STR`, `SPT`, `TRG`, `OFF`, `SCT`, `EV`, `MCW`, or `Auto` from model)
      - Your photo with bike (required local file picker via `image-compress.ts`; never uploaded)
    - In-form Roast / Title box: shows random witty title + back-card line with 1-tap `Shuffle` button.
    - Optional / collapsible inputs:
+     - City Code (`text`, e.g. `UP32`, `MH14`; defaults to `BH` when blank; no full reg plate collected)
      - Handle (`text`, e.g. `@rider`)
-     - Riding Since Year (`number`, `1970–2026`)
      - Challans Count (`number`, default `0`)
      - Accidents Count (`number`, default `0`)
-     - State / Reg No. (`text`; **masked by default** to `KA 01 •• ••42`, opt-in reveal toggle)
      - Avg Mileage (`km/L`) or Fuel Spent (`INR`) (optional; baseline used if blank, marked `EST.`)
      - Custom Back-Card Line (`text`, max 40 chars; overrides auto-roast line)
    - Submit CTA: `Preview my card` (inline validation on missing core fields).
@@ -101,4 +102,4 @@ Smart RC / Indian Driving Licence metaphor fits `tripmeter` brand natively (`pol
 1. Route slug: `/card/2026`.
 2. PNG export: zero-dependency HTML5 Canvas 2D renderer (`1080 x 1920`, exact 9:16).
 3. Scope: Slice 1 only (public self-declared form + flippable Smart RC card + 9:16 PNG share/download + `localStorage` draft). Slice 2 (`Fill from Garage`) deferred.
-4. Splash screen: keep `SiteOdometerLoader` unchanged (no bypass).
+4. Splash screen: `SiteOdometerLoader` already runs only on `["/", "/pdi"]`, so `/card/2026` skips it with zero changes to loader.

@@ -8,7 +8,7 @@ import {
   Shuffle,
   Trash2,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   pickRandomRoastIndex,
@@ -55,6 +55,67 @@ export function SmartRcForm({
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [compressing, setCompressing] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  const [numDrafts, setNumDrafts] = useState(() => ({
+    distanceKm: String(value.distanceKm),
+    totalSpendInr: String(value.totalSpendInr),
+    ridingSinceYear: String(value.ridingSinceYear),
+    challansCount: String(value.challansCount),
+    accidentsCount: String(value.accidentsCount),
+  }));
+
+  useEffect(() => {
+    setNumDrafts((prev) => ({
+      distanceKm:
+        prev.distanceKm === "" && value.distanceKm === 0
+          ? ""
+          : String(value.distanceKm),
+      totalSpendInr:
+        prev.totalSpendInr === "" && value.totalSpendInr === 0
+          ? ""
+          : String(value.totalSpendInr),
+      ridingSinceYear:
+        prev.ridingSinceYear === "" ? "" : String(value.ridingSinceYear),
+      challansCount:
+        prev.challansCount === "" && value.challansCount === 0
+          ? ""
+          : String(value.challansCount),
+      accidentsCount:
+        prev.accidentsCount === "" && value.accidentsCount === 0
+          ? ""
+          : String(value.accidentsCount),
+    }));
+  }, [
+    value.distanceKm,
+    value.totalSpendInr,
+    value.ridingSinceYear,
+    value.challansCount,
+    value.accidentsCount,
+  ]);
+
+  const handleIntDraft = (
+    key:
+      | "distanceKm"
+      | "totalSpendInr"
+      | "ridingSinceYear"
+      | "challansCount"
+      | "accidentsCount",
+    raw: string,
+    emptyValue: number,
+  ) => {
+    setNumDrafts((prev) => ({ ...prev, [key]: raw }));
+    if (raw.trim() === "") {
+      update(key, emptyValue);
+      return;
+    }
+    const parsed =
+      key === "distanceKm" || key === "totalSpendInr"
+        ? Number.parseFloat(raw)
+        : Number.parseInt(raw, 10);
+    if (Number.isFinite(parsed)) {
+      update(key, parsed);
+    }
+  };
 
   const roast = resolveRoast(value.roastIndex);
 
@@ -117,7 +178,16 @@ export function SmartRcForm({
           type="button"
           variant="ghost"
           size="xs"
-          onClick={onReset}
+          onClick={() => {
+            setNumDrafts({
+              distanceKm: "4200",
+              totalSpendInr: "24500",
+              ridingSinceYear: "2022",
+              challansCount: "0",
+              accidentsCount: "0",
+            });
+            onReset();
+          }}
           className="text-muted-foreground hover:text-foreground"
         >
           Reset
@@ -180,10 +250,8 @@ export function SmartRcForm({
             inputMode="numeric"
             min={0}
             max={500000}
-            value={Number.isFinite(value.distanceKm) ? value.distanceKm : ""}
-            onChange={(e) =>
-              update("distanceKm", Number.parseFloat(e.target.value) || 0)
-            }
+            value={numDrafts.distanceKm}
+            onChange={(e) => handleIntDraft("distanceKm", e.target.value, 0)}
             className={`${inputClass} font-mono tabular-nums`}
           />
         </div>
@@ -198,12 +266,8 @@ export function SmartRcForm({
             inputMode="numeric"
             min={0}
             max={50000000}
-            value={
-              Number.isFinite(value.totalSpendInr) ? value.totalSpendInr : ""
-            }
-            onChange={(e) =>
-              update("totalSpendInr", Number.parseFloat(e.target.value) || 0)
-            }
+            value={numDrafts.totalSpendInr}
+            onChange={(e) => handleIntDraft("totalSpendInr", e.target.value, 0)}
             className={`${inputClass} font-mono tabular-nums`}
           />
           <p className="mt-1 text-[11px] text-muted-foreground">
@@ -222,12 +286,9 @@ export function SmartRcForm({
             min={1970}
             max={SMART_RC_YEAR}
             placeholder="e.g. 2019"
-            value={value.ridingSinceYear}
+            value={numDrafts.ridingSinceYear}
             onChange={(e) =>
-              update(
-                "ridingSinceYear",
-                Number.parseInt(e.target.value, 10) || SMART_RC_YEAR,
-              )
+              handleIntDraft("ridingSinceYear", e.target.value, SMART_RC_YEAR)
             }
             className={`${inputClass} font-mono tabular-nums`}
           />
@@ -392,12 +453,9 @@ export function SmartRcForm({
                 inputMode="numeric"
                 min={0}
                 max={999}
-                value={value.challansCount}
+                value={numDrafts.challansCount}
                 onChange={(e) =>
-                  update(
-                    "challansCount",
-                    Number.parseInt(e.target.value, 10) || 0,
-                  )
+                  handleIntDraft("challansCount", e.target.value, 0)
                 }
                 className={`${inputClass} font-mono tabular-nums`}
               />
@@ -413,12 +471,9 @@ export function SmartRcForm({
                 inputMode="numeric"
                 min={0}
                 max={99}
-                value={value.accidentsCount}
+                value={numDrafts.accidentsCount}
                 onChange={(e) =>
-                  update(
-                    "accidentsCount",
-                    Number.parseInt(e.target.value, 10) || 0,
-                  )
+                  handleIntDraft("accidentsCount", e.target.value, 0)
                 }
                 className={`${inputClass} font-mono tabular-nums`}
               />

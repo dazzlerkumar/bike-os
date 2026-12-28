@@ -131,7 +131,7 @@ export function SmartRcCardFront({
                 </div>
               </div>
 
-              <div className="flex items-start gap-4 pt-2 sm:gap-6">
+              <div className="flex items-start gap-3 pt-2 sm:gap-6">
                 <div className="min-w-0">
                   <div className="font-mono text-[6px] font-semibold uppercase tracking-[0.12em] text-[#355b7d] sm:text-[7px]">
                     Distance

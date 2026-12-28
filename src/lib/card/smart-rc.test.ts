@@ -5,10 +5,12 @@ import {
   buildSmartRcViewModel,
   DEFAULT_SMART_RC_INPUT,
   inferBikeCode,
+  isSafePhotoDataUrl,
   nextRoastIndex,
   normalizeCityCode,
   normalizeHandle,
   pickRandomRoastIndex,
+  sanitizeSmartRcDraft,
   SMART_RC_ROASTS,
   validateSmartRcInput,
 } from "./smart-rc.ts";
@@ -189,4 +191,42 @@ test("buildSmartRcViewModel derives 6 riding-group badges from inputs", () => {
   assert.equal(vm.badges[4].label, "FULL SEND");
   assert.equal(vm.badges[5].label, "TRAIL READY");
   assert.equal(vm.badges[5].sublabel, "ADV · UP32");
+});
+
+test("sanitizeSmartRcDraft rejects unsafe photos and wrong field types", () => {
+  assert.equal(sanitizeSmartRcDraft(null), null);
+  assert.equal(sanitizeSmartRcDraft([]), null);
+  assert.equal(isSafePhotoDataUrl("https://evil.example/x.jpg"), false);
+  assert.equal(isSafePhotoDataUrl("data:image/svg+xml;base64,PHN2Zz4="), false);
+  assert.equal(isSafePhotoDataUrl("data:image/jpeg;base64,abc123=="), true);
+
+  const sanitized = sanitizeSmartRcDraft({
+    ownerName: 12345,
+    make: "KTM",
+    model: "390 Duke",
+    ridingSinceYear: 1800,
+    distanceKm: "oops",
+    totalSpendInr: -50,
+    photoDataUrl: "https://evil.example/pic.jpg",
+    roastIndex: 999,
+  });
+  assert.ok(sanitized);
+  assert.equal(sanitized.ownerName, "");
+  assert.equal(sanitized.make, "KTM");
+  assert.equal(sanitized.ridingSinceYear, 1970);
+  assert.equal(sanitized.distanceKm, DEFAULT_SMART_RC_INPUT.distanceKm);
+  assert.equal(sanitized.totalSpendInr, 0);
+  assert.equal(sanitized.photoDataUrl, null);
+  assert.equal(sanitized.roastIndex, 0);
+});
+
+test("buildSmartRcViewModel clamps fuelSpendInr when totalSpendInr is zero", () => {
+  const vm = buildSmartRcViewModel({
+    ...DEFAULT_SMART_RC_INPUT,
+    distanceKm: 1000,
+    totalSpendInr: 0,
+    fuelSpentInr: 500,
+  });
+  assert.equal(vm.fuelSpendInr, 0);
+  assert.equal(vm.otherSpendInr, 0);
 });

@@ -220,6 +220,15 @@
 }
 
 .pvc-guilloche {
+  position: relative;
+}
+
+.pvc-guilloche::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
   background-image:
     repeating-radial-gradient(
       circle at 105% 50%,
