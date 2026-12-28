@@ -5,20 +5,20 @@ import {
   buildSmartRcViewModel,
   DEFAULT_SMART_RC_INPUT,
   inferBikeCode,
-  maskRegistrationNumber,
   nextRoastIndex,
+  normalizeCityCode,
   normalizeHandle,
   pickRandomRoastIndex,
   SMART_RC_ROASTS,
   validateSmartRcInput,
 } from "./smart-rc.ts";
 
-test("maskRegistrationNumber masks middle digits by default", () => {
-  assert.equal(maskRegistrationNumber("KA 01 JS 4842", true), "KA 01 •• ••42");
-  assert.equal(maskRegistrationNumber("MH12DK3901", true), "MH 12 •• ••01");
-  assert.equal(maskRegistrationNumber("ka 01 js 4842", false), "KA 01 JS 4842");
-  assert.equal(maskRegistrationNumber("", true), "IND •• •• ••");
-  assert.equal(maskRegistrationNumber("", false), "IND 26");
+test("normalizeCityCode formats RTO codes and defaults to BH", () => {
+  assert.equal(normalizeCityCode("up 32"), "UP32");
+  assert.equal(normalizeCityCode("mh-14"), "MH14");
+  assert.equal(normalizeCityCode("ka01ab"), "KA01AB");
+  assert.equal(normalizeCityCode("   "), "BH");
+  assert.equal(normalizeCityCode(""), "BH");
 });
 
 test("normalizeHandle prepends @ and strips spaces", () => {
@@ -47,12 +47,12 @@ test("buildSmartRcViewModel computes cost per km and handles zero distance", () 
     totalSpendInr: 50000,
     challansCount: 2,
     accidentsCount: 0,
-    regNumber: "KA 01 JS 4842",
+    cityCode: "ka 01",
   });
   assert.equal(vm.costPerKmInr, 5);
   assert.equal(vm.handle, "@uranian");
   assert.equal(vm.bikeCode, "ADV");
-  assert.equal(vm.displayReg, "KA 01 •• ••42");
+  assert.equal(vm.displayCityCode, "KA01");
   assert.equal(vm.challanIsClean, false);
   assert.equal(vm.challanStatus, "2 PAID");
   assert.equal(vm.mileageEstimated, true);
@@ -86,6 +86,7 @@ test("buildSmartRcViewModel computes cost per km and handles zero distance", () 
   });
   assert.equal(zeroKm.costPerKmInr, 0);
   assert.equal(zeroKm.litresEstimated, 0);
+  assert.equal(zeroKm.displayCityCode, "BH");
 });
 
 test("buildSmartRcViewModel prefers custom highlight and explicit mileage", () => {

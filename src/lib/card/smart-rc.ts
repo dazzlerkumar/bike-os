@@ -5,7 +5,8 @@ export const SMART_RC_MAX_MAKE_LENGTH = 24;
 export const SMART_RC_MAX_MODEL_LENGTH = 28;
 export const SMART_RC_MAX_HANDLE_LENGTH = 24;
 export const SMART_RC_MAX_HIGHLIGHT_LENGTH = 40;
-export const SMART_RC_MAX_REG_LENGTH = 16;
+export const SMART_RC_MAX_CITY_CODE_LENGTH = 6;
+export const DEFAULT_CITY_CODE = "BH";
 export const DEFAULT_PETROL_PRICE_INR = 103.5;
 export const DEFAULT_BASELINE_KML = 35;
 
@@ -20,8 +21,7 @@ export interface SmartRcFormInput {
   totalSpendInr: number;
   challansCount: number;
   accidentsCount: number;
-  regNumber: string;
-  hideReg: boolean;
+  cityCode: string;
   avgMileageKml: number | null;
   fuelSpentInr: number | null;
   highlightNote: string;
@@ -66,7 +66,7 @@ export interface SmartRcViewModel {
   costPerKmInr: number;
   challansCount: number;
   accidentsCount: number;
-  displayReg: string;
+  displayCityCode: string;
   photoDataUrl: string | null;
   badgeText: "SELF-DECLARED" | "SAMPLE CARD";
   archetypeTitle: string;
@@ -152,8 +152,7 @@ export const SAMPLE_SMART_RC_INPUT: SmartRcFormInput = {
   totalSpendInr: 46500,
   challansCount: 1,
   accidentsCount: 0,
-  regNumber: "KA 01 JS 4842",
-  hideReg: true,
+  cityCode: "KA01",
   avgMileageKml: 31.4,
   fuelSpentInr: 28200,
   highlightNote: "",
@@ -172,8 +171,7 @@ export const DEFAULT_SMART_RC_INPUT: SmartRcFormInput = {
   totalSpendInr: 24500,
   challansCount: 0,
   accidentsCount: 0,
-  regNumber: "",
-  hideReg: true,
+  cityCode: "",
   avgMileageKml: null,
   fuelSpentInr: null,
   highlightNote: "",
@@ -195,29 +193,12 @@ export function normalizeHandle(raw: string): string {
   return cleaned.startsWith("@") ? cleaned : `@${cleaned}`;
 }
 
-export function maskRegistrationNumber(raw: string, hideReg: boolean): string {
+export function normalizeCityCode(raw: string): string {
   const cleaned = raw
     .toUpperCase()
-    .replace(/[^A-Z0-9\s-]/g, "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, SMART_RC_MAX_REG_LENGTH);
-
-  if (!cleaned) {
-    return hideReg ? "IND •• •• ••" : "IND 26";
-  }
-
-  if (!hideReg) return cleaned;
-
-  const compact = cleaned.replace(/[\s-]/g, "");
-  if (compact.length <= 4) {
-    return `${compact.slice(0, 2)} ••`;
-  }
-
-  const head = compact.slice(0, 2);
-  const district = compact.length >= 6 ? compact.slice(2, 4) : "";
-  const tail = compact.slice(-2);
-  return district ? `${head} ${district} •• ••${tail}` : `${head} •• ••${tail}`;
+    .replace(/[^A-Z0-9]/g, "")
+    .slice(0, SMART_RC_MAX_CITY_CODE_LENGTH);
+  return cleaned || DEFAULT_CITY_CODE;
 }
 
 export function inferBikeCode(make: string, model: string): string {
@@ -370,7 +351,7 @@ export function buildSmartRcViewModel(
     costPerKmInr,
     challansCount,
     accidentsCount,
-    displayReg: maskRegistrationNumber(raw.regNumber, raw.hideReg),
+    displayCityCode: normalizeCityCode(raw.cityCode),
     photoDataUrl: raw.photoDataUrl,
     badgeText: options?.isSample ? "SAMPLE CARD" : "SELF-DECLARED",
     archetypeTitle: roast.title,

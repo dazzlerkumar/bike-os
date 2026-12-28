@@ -83,10 +83,10 @@ export function SmartRcCardFront({
           <div className="flex items-start justify-between gap-2 border-b border-[#1b3f5e]/18 pb-1.5 sm:pb-2">
             <div className="min-w-0">
               <div className="font-mono text-[6.5px] font-semibold uppercase tracking-[0.14em] text-[#355b7d] sm:text-[7.5px]">
-                Reg No.
+                City Code
               </div>
               <div className="mt-0.5 truncate font-mono text-[12px] font-bold leading-none tracking-[0.04em] text-[#141b24] tabular-nums sm:text-[16px]">
-                {vm.displayReg}
+                {vm.displayCityCode}
               </div>
             </div>
             <div className="shrink-0 text-right">

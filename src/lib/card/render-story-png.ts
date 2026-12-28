@@ -295,7 +295,7 @@ function drawFrontCard(
   ctx.textBaseline = "top";
   ctx.fillStyle = "#355b7d";
   ctx.font = `600 16px ${MONO_STACK}`;
-  ctx.fillText("REG NO.", infoX, photoY + 4);
+  ctx.fillText("CITY CODE", infoX, photoY + 4);
 
   ctx.textAlign = "right";
   ctx.fillText("CLASS", innerRight, photoY + 4);
@@ -303,7 +303,11 @@ function drawFrontCard(
   ctx.textAlign = "left";
   ctx.fillStyle = "#141b24";
   ctx.font = `700 34px ${MONO_STACK}`;
-  ctx.fillText(fitText(ctx, vm.displayReg, infoW * 0.72), infoX, photoY + 26);
+  ctx.fillText(
+    fitText(ctx, vm.displayCityCode, infoW * 0.72),
+    infoX,
+    photoY + 26,
+  );
 
   ctx.textAlign = "right";
   ctx.fillText(vm.bikeCode, innerRight, photoY + 26);
@@ -693,7 +697,7 @@ export async function renderSmartRcStoryPng(
   ctx.font = `700 24px ${MONO_STACK}`;
   ctx.fillStyle = "#52606d";
   ctx.textAlign = "left";
-  ctx.fillText(vm.handle || vm.displayReg, CARD_X + 8, footerY);
+  ctx.fillText(vm.handle || vm.displayCityCode, CARD_X + 8, footerY);
 
   ctx.textAlign = "right";
   ctx.fillText("GET YOURS · /CARD/2026", STORY_WIDTH - CARD_X - 8, footerY);

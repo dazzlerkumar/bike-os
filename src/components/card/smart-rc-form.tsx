@@ -10,17 +10,16 @@ import {
 } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import {
   pickRandomRoastIndex,
   resolveRoast,
   SMART_RC_BIKE_CLASSES,
+  SMART_RC_MAX_CITY_CODE_LENGTH,
   SMART_RC_MAX_HANDLE_LENGTH,
   SMART_RC_MAX_HIGHLIGHT_LENGTH,
   SMART_RC_MAX_MAKE_LENGTH,
   SMART_RC_MAX_MODEL_LENGTH,
   SMART_RC_MAX_NAME_LENGTH,
-  SMART_RC_MAX_REG_LENGTH,
   SMART_RC_YEAR,
   type SmartRcFormInput,
 } from "@/lib/card/smart-rc";
@@ -343,7 +342,7 @@ export function SmartRcForm({
           aria-expanded={showOptional}
           className="flex w-full items-center justify-between py-1 text-left text-xs font-semibold text-foreground/85"
         >
-          <span>Optional details (handle, reg no., challans)</span>
+          <span>Optional details (city code, handle, challans)</span>
           <ChevronDown
             className={`size-4 text-muted-foreground transition-transform ${
               showOptional ? "rotate-180" : ""
@@ -353,7 +352,22 @@ export function SmartRcForm({
 
         {showOptional ? (
           <div className="mt-3 grid grid-cols-2 gap-3">
-            <div className="col-span-2">
+            <div>
+              <label htmlFor="rc-city" className={labelClass}>
+                City Code
+              </label>
+              <input
+                id="rc-city"
+                type="text"
+                maxLength={SMART_RC_MAX_CITY_CODE_LENGTH}
+                placeholder="UP32, MH14 (BH)"
+                value={value.cityCode}
+                onChange={(e) => update("cityCode", e.target.value)}
+                className={`${inputClass} font-mono uppercase`}
+              />
+            </div>
+
+            <div>
               <label htmlFor="rc-handle" className={labelClass}>
                 Handle
               </label>
@@ -408,34 +422,6 @@ export function SmartRcForm({
                 }
                 className={`${inputClass} font-mono tabular-nums`}
               />
-            </div>
-
-            <div className="col-span-2">
-              <label htmlFor="rc-reg" className={labelClass}>
-                Reg No. / State Code
-              </label>
-              <input
-                id="rc-reg"
-                type="text"
-                maxLength={SMART_RC_MAX_REG_LENGTH}
-                placeholder="e.g. KA 01 JS 4842"
-                value={value.regNumber}
-                onChange={(e) => update("regNumber", e.target.value)}
-                className={`${inputClass} font-mono uppercase`}
-              />
-              <div className="mt-2 flex items-center justify-between gap-2">
-                <label
-                  htmlFor="rc-hide-reg"
-                  className="text-xs text-muted-foreground"
-                >
-                  Mask middle digits on card
-                </label>
-                <Switch
-                  id="rc-hide-reg"
-                  checked={value.hideReg}
-                  onCheckedChange={(checked) => update("hideReg", checked)}
-                />
-              </div>
             </div>
 
             <div>

@@ -378,7 +378,7 @@ export function SmartRcClient() {
                 <SmartRcCardBack vm={userVm} />
                 <div className="flex items-center justify-between px-1 pt-0.5 font-mono text-[10px] text-[#52606d]">
                   <span className="truncate">
-                    {userVm.handle || userVm.displayReg}
+                    {userVm.handle || userVm.displayCityCode}
                   </span>
                   <span>GET YOURS · /CARD/2026</span>
                 </div>
