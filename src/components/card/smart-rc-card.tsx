@@ -61,117 +61,127 @@ export function SmartRcCardFront({
         </div>
       </div>
 
-      <div className="relative z-10 my-auto flex items-center gap-3 py-1.5 sm:gap-4 sm:py-2">
-        <div className="flex shrink-0 flex-col items-start gap-1.5 sm:gap-2">
-          <div className="relative aspect-[4/3] w-[86px] overflow-hidden rounded-lg border-2 border-white bg-[#dce6ee] shadow-md sm:w-[112px]">
-            {vm.photoDataUrl ? (
-              <img
-                src={vm.photoDataUrl}
-                alt={vm.bikeLabel}
-                className="block size-full object-cover"
-              />
-            ) : (
-              <div className="flex size-full flex-col items-center justify-center gap-1 bg-gradient-to-br from-[#dbe7f2] to-[#c2d6e7] text-[#1d4e89]">
-                <Bike className="size-6 stroke-[1.75] sm:size-7" />
-                <span className="font-mono text-[8px] font-bold tracking-wider">
-                  {vm.bikeCode}
-                </span>
-              </div>
-            )}
-            <div className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/75 to-transparent px-1.5 py-0.5 font-mono text-[7px] font-bold tracking-wider text-white sm:text-[8px]">
-              {vm.bikeCode} • {vm.displayReg}
+      <div className="relative z-10 flex flex-1 items-stretch gap-3 py-2.5 sm:gap-5 sm:py-3.5">
+        <div className="w-[88px] shrink-0 overflow-hidden rounded-[4px] bg-[#dce6ee] sm:w-[116px]">
+          {vm.photoDataUrl ? (
+            <img
+              src={vm.photoDataUrl}
+              alt={vm.bikeLabel}
+              className="block size-full object-cover"
+            />
+          ) : (
+            <div className="flex size-full flex-col items-center justify-center gap-1.5 bg-gradient-to-br from-[#dbe7f2] to-[#c2d6e7] text-[#1d4e89]">
+              <Bike className="size-7 stroke-[1.6] sm:size-9" />
+              <span className="font-mono text-[8px] font-bold tracking-[0.14em]">
+                {vm.bikeCode}
+              </span>
             </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <SmartChip />
-            <div className="pvc-holo-seal flex size-5 items-center justify-center rounded-full text-[6.5px] font-black text-[#141b24]/75 sm:size-6 sm:text-[7px]">
-              TM
-            </div>
-          </div>
+          )}
         </div>
 
-        <div className="min-w-0 flex-1 space-y-1.5 sm:space-y-2">
-          <div className="flex items-baseline justify-between gap-2">
+        <div className="flex min-w-0 flex-1 flex-col justify-between">
+          <div className="flex items-start justify-between gap-2 border-b border-[#1b3f5e]/18 pb-1.5 sm:pb-2">
             <div className="min-w-0">
-              <div className="font-mono text-[7.5px] tracking-[0.14em] text-[#64748b] uppercase sm:text-[8px]">
-                Owner
+              <div className="font-mono text-[6.5px] font-semibold uppercase tracking-[0.14em] text-[#355b7d] sm:text-[7.5px]">
+                Reg No.
               </div>
-              <div className="truncate text-[13px] font-extrabold leading-tight sm:text-[15px]">
-                {vm.ownerName}
+              <div className="mt-0.5 truncate font-mono text-[12px] font-bold leading-none tracking-[0.04em] text-[#141b24] tabular-nums sm:text-[16px]">
+                {vm.displayReg}
               </div>
             </div>
-            {vm.handle ? (
-              <span className="shrink-0 truncate font-mono text-[9px] font-bold text-[#d1242f] sm:text-[10px]">
-                {vm.handle}
+            <div className="shrink-0 text-right">
+              <div className="font-mono text-[6.5px] font-semibold uppercase tracking-[0.14em] text-[#355b7d] sm:text-[7.5px]">
+                Class
+              </div>
+              <div className="mt-0.5 font-mono text-[12px] font-bold leading-none text-[#141b24] sm:text-[16px]">
+                {vm.bikeCode}
+              </div>
+            </div>
+          </div>
+
+          <div className="relative flex flex-1 items-end justify-between gap-2 pt-2 sm:pt-2.5">
+            <div className="flex min-w-0 flex-1 flex-col justify-between self-stretch">
+              <div className="space-y-1.5 sm:space-y-2.5">
+                <div className="min-w-0">
+                  <div className="font-mono text-[6.5px] font-semibold uppercase tracking-[0.14em] text-[#355b7d] sm:text-[7.5px]">
+                    Name
+                  </div>
+                  <div className="mt-0.5 truncate text-[13px] font-extrabold uppercase leading-none tracking-[0.02em] text-[#141b24] sm:text-[16px]">
+                    {vm.ownerName}
+                  </div>
+                </div>
+
+                <div className="min-w-0">
+                  <div className="font-mono text-[6.5px] font-semibold uppercase tracking-[0.14em] text-[#355b7d] sm:text-[7.5px]">
+                    Machine
+                  </div>
+                  <div className="mt-0.5 truncate text-[11px] font-extrabold uppercase leading-none tracking-[0.02em] text-[#141b24] sm:text-[13px]">
+                    {vm.bikeLabel}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-4 pt-2 sm:gap-6">
+                <div className="min-w-0">
+                  <div className="font-mono text-[6px] font-semibold uppercase tracking-[0.12em] text-[#355b7d] sm:text-[7px]">
+                    Distance
+                  </div>
+                  <div className="mt-0.5 font-mono text-[9.5px] font-bold leading-none text-[#141b24] tabular-nums sm:text-[11px]">
+                    {formatNumberIn(vm.distanceKm)} KM
+                  </div>
+                </div>
+                <div className="min-w-0">
+                  <div className="font-mono text-[6px] font-semibold uppercase tracking-[0.12em] text-[#355b7d] sm:text-[7px]">
+                    Cost / KM
+                  </div>
+                  <div className="mt-0.5 font-mono text-[9.5px] font-bold leading-none text-[#141b24] tabular-nums sm:text-[11px]">
+                    ₹{vm.costPerKmInr.toFixed(1)}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex shrink-0 flex-col items-center gap-1">
+              <div className="relative h-[52px] w-[44px] overflow-hidden rounded-[3px] bg-[#dbe7f2]/70 sm:h-[68px] sm:w-[56px]">
+                {vm.photoDataUrl ? (
+                  <img
+                    src={vm.photoDataUrl}
+                    alt=""
+                    aria-hidden="true"
+                    className="block size-full object-cover opacity-35 saturate-50 mix-blend-multiply"
+                  />
+                ) : (
+                  <div className="flex size-full items-center justify-center text-[#1d4e89]/40">
+                    <Bike className="size-5 stroke-[1.6] sm:size-6" />
+                  </div>
+                )}
+                <div
+                  className="pvc-holo-glint pointer-events-none absolute inset-0 opacity-90"
+                  aria-hidden="true"
+                />
+              </div>
+              <span className="max-w-[58px] truncate font-mono text-[6px] font-semibold tracking-[0.06em] text-[#355b7d] tabular-nums sm:text-[7px]">
+                {vm.bikeCode} {vm.year}
               </span>
-            ) : null}
-          </div>
-
-          <div className="grid grid-cols-2 gap-x-2 gap-y-1">
-            <div className="min-w-0">
-              <div className="font-mono text-[7px] tracking-[0.12em] text-[#64748b] sm:text-[7.5px]">
-                MACHINE
-              </div>
-              <div className="truncate text-[10.5px] font-bold sm:text-[12px]">
-                {vm.bikeLabel}
-              </div>
-            </div>
-            <div>
-              <div className="font-mono text-[7px] tracking-[0.12em] text-[#64748b] sm:text-[7.5px]">
-                SINCE
-              </div>
-              <div className="font-mono text-[10.5px] font-bold tabular-nums sm:text-[12px]">
-                {vm.ridingSinceYear}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-end justify-between rounded-lg border border-[#bfd7ec]/65 bg-[#edf4fa]/90 px-2 py-1 sm:px-2.5 sm:py-1.5">
-            <div className="min-w-0">
-              <div className="font-mono text-[7px] font-bold tracking-[0.14em] text-[#1d4e89] sm:text-[7.5px]">
-                {vm.year} KM
-              </div>
-              <div className="truncate text-[17px] font-black leading-none tracking-tight text-[#141b24] tabular-nums sm:text-[22px]">
-                {formatNumberIn(vm.distanceKm)}
-              </div>
-            </div>
-            <div className="shrink-0 text-right font-mono text-[8px] leading-snug sm:text-[9px]">
-              <div className="font-bold text-[#141b24]">
-                ₹{vm.costPerKmInr.toFixed(1)}
-                <span className="text-[#64748b]">/km</span>
-              </div>
-              <div>
-                <span className="font-bold text-[#166534]">
-                  {vm.accidentsCount} ACC
-                </span>{" "}
-                ·{" "}
-                <span
-                  className={cn(
-                    "font-bold",
-                    vm.challanIsClean ? "text-[#166534]" : "text-[#b45309]",
-                  )}
-                >
-                  {vm.challansCount} CH
-                </span>
-              </div>
             </div>
           </div>
         </div>
       </div>
 
-      <div className="relative z-10 flex items-center justify-between gap-2 border-t border-[#141b24]/10 pt-1.5 sm:pt-2">
-        <div className="flex min-w-0 items-center gap-1.5">
-          <span className="shrink-0 rounded bg-[#d1242f] px-1.5 py-0.5 font-mono text-[7.5px] font-bold tracking-wider text-white sm:text-[8px]">
-            MCWG
-          </span>
-          <span className="truncate text-[10px] font-extrabold text-[#141b24] sm:text-[11px]">
-            {vm.archetypeTitle}
+      <div className="relative z-10 space-y-1 border-t border-[#1b3f5e]/15 pt-1.5 sm:pt-2">
+        <div
+          className="overflow-hidden whitespace-nowrap font-mono text-[5.5px] tracking-[0.16em] text-[#355b7d]/55 uppercase sm:text-[6.5px]"
+          aria-hidden="true"
+        >
+          State of Riders · {vm.year} · Tripmeter · State of Riders · {vm.year}{" "}
+          · Tripmeter · State of Riders
+        </div>
+        <div className="flex items-center justify-between gap-2 font-mono text-[7.5px] font-semibold tracking-[0.06em] text-[#1b3f5e] uppercase sm:text-[8.5px]">
+          <span className="truncate">MCWG · {vm.archetypeTitle}</span>
+          <span className="shrink-0 text-[#355b7d]">
+            {vm.handle || "tripmeter"}
           </span>
         </div>
-        <span className="shrink-0 font-mono text-[8px] font-bold text-[#64748b] sm:text-[8.5px]">
-          tripmeter
-        </span>
       </div>
     </div>
   );

@@ -274,239 +274,172 @@ function drawFrontCard(
   ctx.stroke();
 
   const photoX = innerX;
-  const photoY = headerLineY + 40;
-  const photoW = 266;
-  const photoH = 202;
+  const photoY = headerLineY + 28;
+  const photoW = 248;
+  const photoH = 312;
 
   ctx.save();
-  ctx.shadowColor = "rgba(17, 36, 56, 0.16)";
-  ctx.shadowBlur = 18;
-  ctx.shadowOffsetY = 8;
-  roundRectPath(ctx, photoX, photoY, photoW, photoH, 18);
-  ctx.fillStyle = "#ffffff";
-  ctx.fill();
-  ctx.restore();
-
-  ctx.save();
-  roundRectPath(ctx, photoX + 4, photoY + 4, photoW - 8, photoH - 8, 15);
+  roundRectPath(ctx, photoX, photoY, photoW, photoH, 8);
   ctx.clip();
   if (photoImg) {
-    drawCoverImage(
-      ctx,
-      photoImg,
-      photoX + 4,
-      photoY + 4,
-      photoW - 8,
-      photoH - 8,
-    );
+    drawCoverImage(ctx, photoImg, photoX, photoY, photoW, photoH);
   } else {
-    drawBikePlaceholder(
-      ctx,
-      photoX + 4,
-      photoY + 4,
-      photoW - 8,
-      photoH - 8,
-      vm.bikeCode,
-    );
+    drawBikePlaceholder(ctx, photoX, photoY, photoW, photoH, vm.bikeCode);
   }
-  const stripGrad = ctx.createLinearGradient(
-    0,
-    photoY + photoH - 54,
-    0,
-    photoY + photoH,
-  );
-  stripGrad.addColorStop(0, "rgba(0,0,0,0)");
-  stripGrad.addColorStop(1, "rgba(0,0,0,0.74)");
-  ctx.fillStyle = stripGrad;
-  ctx.fillRect(photoX + 4, photoY + photoH - 54, photoW - 8, 50);
-
-  ctx.fillStyle = "#ffffff";
-  ctx.font = `700 17px ${MONO_STACK}`;
-  ctx.textAlign = "left";
-  ctx.textBaseline = "bottom";
-  ctx.fillText(
-    fitText(ctx, `${vm.bikeCode} • ${vm.displayReg}`, photoW - 28),
-    photoX + 16,
-    photoY + photoH - 13,
-  );
   ctx.restore();
 
-  const chipX = photoX;
-  const chipY = photoY + photoH + 28;
-  roundRectPath(ctx, chipX, chipY, 82, 60, 11);
-  const chipGrad = ctx.createLinearGradient(
-    chipX,
-    chipY,
-    chipX + 82,
-    chipY + 60,
-  );
-  chipGrad.addColorStop(0, "#e7c97f");
-  chipGrad.addColorStop(0.4, "#f5e2a8");
-  chipGrad.addColorStop(0.7, "#c9a24e");
-  chipGrad.addColorStop(1, "#eed58e");
-  ctx.fillStyle = chipGrad;
-  ctx.fill();
-  ctx.strokeStyle = "rgba(120, 86, 20, 0.45)";
-  ctx.lineWidth = 2;
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(chipX + 4, chipY + 30);
-  ctx.lineTo(chipX + 78, chipY + 30);
-  ctx.moveTo(chipX + 27, chipY + 4);
-  ctx.lineTo(chipX + 27, chipY + 56);
-  ctx.moveTo(chipX + 55, chipY + 4);
-  ctx.lineTo(chipX + 55, chipY + 56);
-  ctx.stroke();
-  roundRectPath(ctx, chipX + 27, chipY + 16, 28, 28, 4);
-  ctx.stroke();
-
-  const sealCx = chipX + 132;
-  const sealCy = chipY + 30;
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(sealCx, sealCy, 28, 0, Math.PI * 2);
-  ctx.clip();
-  const sealGrad = ctx.createLinearGradient(
-    sealCx - 28,
-    sealCy - 28,
-    sealCx + 28,
-    sealCy + 28,
-  );
-  sealGrad.addColorStop(0, "#bfdbfe");
-  sealGrad.addColorStop(0.35, "#fbcfe8");
-  sealGrad.addColorStop(0.68, "#bbf7d0");
-  sealGrad.addColorStop(1, "#fde68a");
-  ctx.fillStyle = sealGrad;
-  ctx.fill();
-  ctx.restore();
-  ctx.beginPath();
-  ctx.arc(sealCx, sealCy, 28, 0, Math.PI * 2);
-  ctx.strokeStyle = "rgba(255,255,255,0.85)";
-  ctx.lineWidth = 3;
-  ctx.stroke();
-  ctx.fillStyle = "rgba(20,27,36,0.75)";
-  ctx.font = `900 16px ${SANS_STACK}`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("TM", sealCx, sealCy);
-
-  const infoX = photoX + photoW + 44;
+  const infoX = photoX + photoW + 42;
   const infoW = innerRight - infoX;
 
   ctx.textAlign = "left";
   ctx.textBaseline = "top";
-  ctx.fillStyle = "#64748b";
-  ctx.font = `700 17px ${MONO_STACK}`;
-  ctx.fillText("OWNER", infoX, photoY + 2);
-
-  if (vm.handle) {
-    ctx.textAlign = "right";
-    ctx.fillStyle = "#d1242f";
-    ctx.font = `700 22px ${MONO_STACK}`;
-    ctx.fillText(
-      fitText(ctx, vm.handle, infoW * 0.48),
-      innerRight,
-      photoY + 20,
-    );
-  }
-
-  ctx.textAlign = "left";
-  ctx.fillStyle = "#141b24";
-  ctx.font = `800 36px ${SANS_STACK}`;
-  ctx.fillText(
-    fitText(ctx, vm.ownerName, vm.handle ? infoW * 0.56 : infoW),
-    infoX,
-    photoY + 24,
-  );
-
-  const midRowY = photoY + 88;
-  ctx.fillStyle = "#64748b";
-  ctx.font = `700 16px ${MONO_STACK}`;
-  ctx.fillText("MACHINE", infoX, midRowY);
-  ctx.fillText("SINCE", infoX + infoW * 0.68, midRowY);
-
-  ctx.fillStyle = "#141b24";
-  ctx.font = `700 27px ${SANS_STACK}`;
-  ctx.fillText(fitText(ctx, vm.bikeLabel, infoW * 0.64), infoX, midRowY + 22);
-  ctx.font = `700 26px ${MONO_STACK}`;
-  ctx.fillText(String(vm.ridingSinceYear), infoX + infoW * 0.68, midRowY + 22);
-
-  const heroBoxY = photoY + 168;
-  const heroBoxH = 122;
-  roundRectPath(ctx, infoX, heroBoxY, infoW, heroBoxH, 18);
-  ctx.fillStyle = "rgba(237, 244, 250, 0.94)";
-  ctx.fill();
-  ctx.strokeStyle = "rgba(191, 215, 236, 0.85)";
-  ctx.lineWidth = 2;
-  ctx.stroke();
-
-  ctx.fillStyle = "#1d4e89";
-  ctx.font = `700 16px ${MONO_STACK}`;
-  ctx.textAlign = "left";
-  ctx.fillText(`${vm.year} KM`, infoX + 24, heroBoxY + 20);
-
-  ctx.fillStyle = "#141b24";
-  ctx.font = `900 54px ${SANS_STACK}`;
-  ctx.fillText(
-    fitText(ctx, formatNumberIn(vm.distanceKm), infoW * 0.58),
-    infoX + 24,
-    heroBoxY + 44,
-  );
+  ctx.fillStyle = "#355b7d";
+  ctx.font = `600 16px ${MONO_STACK}`;
+  ctx.fillText("REG NO.", infoX, photoY + 4);
 
   ctx.textAlign = "right";
+  ctx.fillText("CLASS", innerRight, photoY + 4);
+
+  ctx.textAlign = "left";
   ctx.fillStyle = "#141b24";
-  ctx.font = `700 24px ${MONO_STACK}`;
+  ctx.font = `700 34px ${MONO_STACK}`;
+  ctx.fillText(fitText(ctx, vm.displayReg, infoW * 0.72), infoX, photoY + 26);
+
+  ctx.textAlign = "right";
+  ctx.fillText(vm.bikeCode, innerRight, photoY + 26);
+
+  const row1LineY = photoY + 80;
+  ctx.strokeStyle = "rgba(27, 63, 94, 0.18)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(infoX, row1LineY);
+  ctx.lineTo(innerRight, row1LineY);
+  ctx.stroke();
+
+  const ghostW = 120;
+  const ghostH = 148;
+  const ghostX = innerRight - ghostW;
+  const ghostY = photoY + photoH - ghostH - 26;
+
+  ctx.save();
+  roundRectPath(ctx, ghostX, ghostY, ghostW, ghostH, 6);
+  ctx.fillStyle = "rgba(219, 231, 242, 0.7)";
+  ctx.fill();
+  ctx.clip();
+  if (photoImg) {
+    ctx.globalAlpha = 0.34;
+    drawCoverImage(ctx, photoImg, ghostX, ghostY, ghostW, ghostH);
+    ctx.globalAlpha = 1;
+  } else {
+    ctx.fillStyle = "rgba(29, 78, 137, 0.35)";
+    ctx.font = `800 30px ${SANS_STACK}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("TM", ghostX + ghostW / 2, ghostY + ghostH / 2);
+  }
+  const ghostHolo = ctx.createLinearGradient(
+    ghostX,
+    ghostY,
+    ghostX + ghostW,
+    ghostY + ghostH,
+  );
+  ghostHolo.addColorStop(0.15, "rgba(96, 165, 250, 0.18)");
+  ghostHolo.addColorStop(0.5, "rgba(244, 114, 182, 0.16)");
+  ghostHolo.addColorStop(0.85, "rgba(52, 211, 153, 0.18)");
+  ctx.fillStyle = ghostHolo;
+  ctx.fillRect(ghostX, ghostY, ghostW, ghostH);
+  ctx.restore();
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "top";
+  ctx.fillStyle = "#355b7d";
+  ctx.font = `600 14px ${MONO_STACK}`;
   ctx.fillText(
-    `₹${vm.costPerKmInr.toFixed(1)}/km`,
-    innerRight - 24,
-    heroBoxY + 34,
+    `${vm.bikeCode} ${vm.year}`,
+    ghostX + ghostW / 2,
+    ghostY + ghostH + 8,
   );
 
-  ctx.font = `700 19px ${MONO_STACK}`;
-  const chColor = vm.challanIsClean ? "#166534" : "#b45309";
-  const accText = `${vm.accidentsCount} ACC`;
-  const sepText = " · ";
-  const chText = `${vm.challansCount} CH`;
-  const chW = ctx.measureText(chText).width;
-  const sepW = ctx.measureText(sepText).width;
-  ctx.fillStyle = chColor;
-  ctx.fillText(chText, innerRight - 24, heroBoxY + 72);
-  ctx.fillStyle = "#64748b";
-  ctx.fillText(sepText, innerRight - 24 - chW, heroBoxY + 72);
-  ctx.fillStyle = "#166534";
-  ctx.fillText(accText, innerRight - 24 - chW - sepW, heroBoxY + 72);
+  const leftDataMaxW = ghostX - infoX - 24;
 
-  const footerLineY = y + h - 88;
-  ctx.strokeStyle = "rgba(20, 27, 36, 0.12)";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "top";
+  ctx.fillStyle = "#355b7d";
+  ctx.font = `600 16px ${MONO_STACK}`;
+  ctx.fillText("NAME", infoX, row1LineY + 26);
+
+  ctx.fillStyle = "#141b24";
+  ctx.font = `800 34px ${SANS_STACK}`;
+  ctx.fillText(
+    fitText(ctx, vm.ownerName.toUpperCase(), leftDataMaxW),
+    infoX,
+    row1LineY + 48,
+  );
+
+  ctx.fillStyle = "#355b7d";
+  ctx.font = `600 16px ${MONO_STACK}`;
+  ctx.fillText("MACHINE", infoX, row1LineY + 104);
+
+  ctx.fillStyle = "#141b24";
+  ctx.font = `800 28px ${SANS_STACK}`;
+  ctx.fillText(
+    fitText(ctx, vm.bikeLabel.toUpperCase(), leftDataMaxW),
+    infoX,
+    row1LineY + 126,
+  );
+
+  const bottomPairY = photoY + photoH - 46;
+  ctx.fillStyle = "#355b7d";
+  ctx.font = `600 15px ${MONO_STACK}`;
+  ctx.fillText("DISTANCE", infoX, bottomPairY);
+  ctx.fillText("COST / KM", infoX + 188, bottomPairY);
+
+  ctx.fillStyle = "#141b24";
+  ctx.font = `700 22px ${MONO_STACK}`;
+  ctx.fillText(`${formatNumberIn(vm.distanceKm)} KM`, infoX, bottomPairY + 20);
+  ctx.fillText(`₹${vm.costPerKmInr.toFixed(1)}`, infoX + 188, bottomPairY + 20);
+
+  const footerLineY = y + h - 94;
+  ctx.strokeStyle = "rgba(27, 63, 94, 0.16)";
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(innerX, footerLineY);
   ctx.lineTo(innerRight, footerLineY);
   ctx.stroke();
 
-  roundRectPath(ctx, innerX, footerLineY + 20, 82, 36, 8);
-  ctx.fillStyle = "#d1242f";
-  ctx.fill();
-  ctx.fillStyle = "#ffffff";
-  ctx.font = `700 17px ${MONO_STACK}`;
-  ctx.textAlign = "center";
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(innerX, footerLineY + 6, w - pad * 2, 26);
+  ctx.clip();
+  ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  ctx.fillText("MCWG", innerX + 41, footerLineY + 38);
+  ctx.fillStyle = "rgba(53, 91, 125, 0.56)";
+  ctx.font = `600 13px ${MONO_STACK}`;
+  const micro = `STATE OF RIDERS · ${vm.year} · TRIPMETER · `;
+  ctx.fillText(micro.repeat(4), innerX, footerLineY + 20);
+  ctx.restore();
 
   ctx.textAlign = "left";
-  ctx.fillStyle = "#141b24";
-  ctx.font = `800 25px ${SANS_STACK}`;
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#1b3f5e";
+  ctx.font = `600 18px ${MONO_STACK}`;
   ctx.fillText(
-    fitText(ctx, vm.archetypeTitle, w - pad * 2 - 220),
-    innerX + 98,
-    footerLineY + 38,
+    fitText(
+      ctx,
+      `MCWG · ${vm.archetypeTitle.toUpperCase()}`,
+      w - pad * 2 - 220,
+    ),
+    innerX,
+    footerLineY + 52,
   );
 
   ctx.textAlign = "right";
-  ctx.fillStyle = "#64748b";
-  ctx.font = `700 19px ${MONO_STACK}`;
-  ctx.fillText("tripmeter", innerRight, footerLineY + 38);
+  ctx.fillStyle = "#355b7d";
+  ctx.fillText(
+    (vm.handle || "TRIPMETER").toUpperCase(),
+    innerRight,
+    footerLineY + 52,
+  );
 }
 
 function drawBackCard(
