@@ -392,12 +392,12 @@ function drawFrontCard(
   ctx.fillStyle = "#355b7d";
   ctx.font = `600 15px ${MONO_STACK}`;
   ctx.fillText("DISTANCE", infoX, bottomPairY);
-  ctx.fillText("COST / KM", infoX + 188, bottomPairY);
+  ctx.fillText("RIDING SINCE", infoX + 188, bottomPairY);
 
   ctx.fillStyle = "#141b24";
   ctx.font = `700 22px ${MONO_STACK}`;
   ctx.fillText(`${formatNumberIn(vm.distanceKm)} KM`, infoX, bottomPairY + 20);
-  ctx.fillText(`₹${vm.costPerKmInr.toFixed(1)}`, infoX + 188, bottomPairY + 20);
+  ctx.fillText(String(vm.ridingSinceYear), infoX + 188, bottomPairY + 20);
 
   const footerLineY = y + h - 94;
   ctx.strokeStyle = "rgba(27, 63, 94, 0.16)";

@@ -212,6 +212,28 @@ export function SmartRcForm({
         </div>
 
         <div className="sm:col-span-2">
+          <label htmlFor="rc-since" className={labelClass}>
+            Riding Since (Year)
+          </label>
+          <input
+            id="rc-since"
+            type="number"
+            inputMode="numeric"
+            min={1970}
+            max={SMART_RC_YEAR}
+            placeholder="e.g. 2019"
+            value={value.ridingSinceYear}
+            onChange={(e) =>
+              update(
+                "ridingSinceYear",
+                Number.parseInt(e.target.value, 10) || SMART_RC_YEAR,
+              )
+            }
+            className={`${inputClass} font-mono tabular-nums`}
+          />
+        </div>
+
+        <div className="sm:col-span-2">
           <div className="mb-1 flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-foreground/85">
               Roast / Title
@@ -311,7 +333,7 @@ export function SmartRcForm({
 
         {showOptional ? (
           <div className="mt-3 grid grid-cols-2 gap-3">
-            <div>
+            <div className="col-span-2">
               <label htmlFor="rc-handle" className={labelClass}>
                 Handle
               </label>
@@ -323,27 +345,6 @@ export function SmartRcForm({
                 value={value.handle}
                 onChange={(e) => update("handle", e.target.value)}
                 className={`${inputClass} font-mono`}
-              />
-            </div>
-
-            <div>
-              <label htmlFor="rc-since" className={labelClass}>
-                Riding Since
-              </label>
-              <input
-                id="rc-since"
-                type="number"
-                inputMode="numeric"
-                min={1970}
-                max={SMART_RC_YEAR}
-                value={value.ridingSinceYear}
-                onChange={(e) =>
-                  update(
-                    "ridingSinceYear",
-                    Number.parseInt(e.target.value, 10) || SMART_RC_YEAR,
-                  )
-                }
-                className={`${inputClass} font-mono tabular-nums`}
               />
             </div>
 

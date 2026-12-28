@@ -131,11 +131,11 @@ export function SmartRcCardFront({
                   </div>
                 </div>
                 <div className="min-w-0">
-                  <div className="font-mono text-[6px] font-semibold uppercase tracking-[0.12em] text-[#355b7d] sm:text-[7px]">
-                    Cost / KM
+                  <div className="whitespace-nowrap font-mono text-[6px] font-semibold uppercase tracking-[0.12em] text-[#355b7d] sm:text-[7px]">
+                    Riding Since
                   </div>
                   <div className="mt-0.5 font-mono text-[9.5px] font-bold leading-none text-[#141b24] tabular-nums sm:text-[11px]">
-                    ₹{vm.costPerKmInr.toFixed(1)}
+                    {vm.ridingSinceYear}
                   </div>
                 </div>
               </div>
