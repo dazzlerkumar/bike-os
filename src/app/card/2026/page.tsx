@@ -1,5 +1,13 @@
 import type { Metadata } from "next";
+import { Barlow_Condensed } from "next/font/google";
 import { SmartRcClient } from "@/components/card/smart-rc-client";
+
+const barlowCondensed = Barlow_Condensed({
+  variable: "--font-card-condensed",
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "2026 Smart RC Rider Card | tripmeter",
@@ -26,5 +34,9 @@ export const metadata: Metadata = {
 };
 
 export default function Card2026Page() {
-  return <SmartRcClient />;
+  return (
+    <div className={barlowCondensed.variable}>
+      <SmartRcClient />
+    </div>
+  );
 }

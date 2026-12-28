@@ -41,29 +41,24 @@ export function SmartRcCardFront({
         aria-hidden="true"
       />
 
-      <div className="relative z-10 flex items-start justify-between gap-2 border-b border-[#1d4e89]/18 pb-2">
-        <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
-          <div className="shrink-0 rounded-[5px] bg-[#1d4e89] px-1.5 py-1 text-center leading-none text-white sm:px-2">
-            <div className="font-mono text-[8px] tracking-widest opacity-85">
-              IND
-            </div>
-            <div className="mt-0.5 font-mono text-[10px] font-black sm:text-[11px]">
-              {String(vm.year).slice(-2)}
-            </div>
+      <div className="relative z-10 flex items-end justify-between gap-4 border-b border-[#1b3f5e]/22 pb-1.5 sm:pb-2">
+        <div className="min-w-0 text-left">
+          <div className="text-[8px] font-semibold uppercase tracking-[0.14em] leading-none text-[#355b7d] sm:text-[9px]">
+            State of
           </div>
-          <div className="min-w-0">
-            <div className="truncate font-mono text-[8px] font-bold tracking-[0.14em] text-[#1d4e89] sm:text-[9px]">
-              REPUBLIC OF TWO-WHEELERS
-            </div>
-            <div className="truncate text-[11px] font-extrabold leading-tight tracking-tight text-[#141b24] sm:text-[13px]">
-              Rider &amp; Machine Card · {vm.year}
-            </div>
+          <div className="font-card-condensed mt-0.5 text-lg font-extrabold uppercase leading-[0.86] tracking-[0.02em] text-[#1b3f5e]">
+            Riders
           </div>
         </div>
 
-        <span className="shrink-0 rounded-full border border-[#bfd7ec] bg-[#e8f1f8] px-2 py-0.5 font-mono text-[8px] font-bold tracking-wider text-[#1d4e89] sm:text-[8.5px]">
-          {vm.badgeText}
-        </span>
+        <div className="shrink-0 text-right">
+          <div className="text-base font-extrabold uppercase leading-[0.95] tracking-[0.03em] text-[#141b24]">
+            Ride Card
+          </div>
+          <div className="mt-0.5 font-mono text-[8px] font-semibold leading-none tracking-[0.22em] text-[#355b7d] tabular-nums sm:text-[9px]">
+            {vm.year}
+          </div>
+        </div>
       </div>
 
       <div className="relative z-10 my-auto flex items-center gap-3 py-1.5 sm:gap-4 sm:py-2">

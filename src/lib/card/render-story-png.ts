@@ -13,6 +13,8 @@ const CARD_RADIUS = 34;
 
 const SANS_STACK =
   '"Geist", "SF Pro Display", "Avenir Next", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+const CONDENSED_STACK =
+  '"Barlow Condensed", "DIN Condensed", "Arial Narrow", sans-serif';
 const MONO_STACK =
   '"Geist Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
 
@@ -217,6 +219,14 @@ function drawBikePlaceholder(
   ctx.fillText(bikeCode, cx, y + h * 0.72);
 }
 
+function resolveCondensedFont(): string {
+  if (typeof document === "undefined") return CONDENSED_STACK;
+  const el = document.querySelector(".font-card-condensed");
+  if (!el) return CONDENSED_STACK;
+  const computed = getComputedStyle(el).fontFamily;
+  return computed ? `${computed}, ${CONDENSED_STACK}` : CONDENSED_STACK;
+}
+
 function drawFrontCard(
   ctx: CanvasRenderingContext2D,
   vm: SmartRcViewModel,
@@ -225,6 +235,7 @@ function drawFrontCard(
   w: number,
   h: number,
   photoImg: HTMLImageElement | null,
+  condensedFont: string,
 ) {
   drawCardBase(ctx, x, y, w, h);
 
@@ -233,47 +244,29 @@ function drawFrontCard(
   const innerRight = x + w - pad;
   const topY = y + pad;
 
-  roundRectPath(ctx, innerX, topY, 68, 60, 12);
-  ctx.fillStyle = "#1d4e89";
-  ctx.fill();
-
-  ctx.fillStyle = "rgba(255,255,255,0.88)";
-  ctx.font = `700 17px ${MONO_STACK}`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "top";
-  ctx.fillText("IND", innerX + 34, topY + 10);
-
-  ctx.fillStyle = "#ffffff";
-  ctx.font = `900 22px ${MONO_STACK}`;
-  ctx.fillText(String(vm.year).slice(-2), innerX + 34, topY + 30);
-
   ctx.textAlign = "left";
-  ctx.fillStyle = "#1d4e89";
-  ctx.font = `700 18px ${MONO_STACK}`;
-  ctx.fillText("REPUBLIC OF TWO-WHEELERS", innerX + 86, topY + 4);
+  ctx.textBaseline = "top";
+  ctx.fillStyle = "#355b7d";
+  ctx.font = `600 18px ${SANS_STACK}`;
+  ctx.fillText("STATE OF", innerX, topY);
 
+  ctx.fillStyle = "#1b3f5e";
+  ctx.font = `800 50px ${condensedFont}`;
+  ctx.textBaseline = "alphabetic";
+  ctx.fillText("RIDERS", innerX, topY + 60);
+
+  ctx.textAlign = "right";
+  ctx.textBaseline = "alphabetic";
   ctx.fillStyle = "#141b24";
-  ctx.font = `800 28px ${SANS_STACK}`;
-  ctx.fillText(`Rider & Machine Card · ${vm.year}`, innerX + 86, topY + 28);
+  ctx.font = `800 34px ${SANS_STACK}`;
+  ctx.fillText("RIDE CARD", innerRight, topY + 38);
 
-  const badgeText = vm.badgeText;
-  ctx.font = `700 16px ${MONO_STACK}`;
-  const badgeW = ctx.measureText(badgeText).width + 34;
-  const badgeX = innerRight - badgeW;
-  const badgeY = topY + 8;
-  roundRectPath(ctx, badgeX, badgeY, badgeW, 38, 19);
-  ctx.fillStyle = "#e8f1f8";
-  ctx.fill();
-  ctx.strokeStyle = "#bfd7ec";
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.fillStyle = "#1d4e89";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(badgeText, badgeX + badgeW / 2, badgeY + 19);
+  ctx.fillStyle = "#355b7d";
+  ctx.font = `600 18px ${MONO_STACK}`;
+  ctx.fillText(String(vm.year), innerRight, topY + 60);
 
-  const headerLineY = topY + 82;
-  ctx.strokeStyle = "rgba(29, 78, 137, 0.2)";
+  const headerLineY = topY + 76;
+  ctx.strokeStyle = "rgba(27, 63, 94, 0.22)";
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(innerX, headerLineY);
@@ -281,7 +274,7 @@ function drawFrontCard(
   ctx.stroke();
 
   const photoX = innerX;
-  const photoY = headerLineY + 38;
+  const photoY = headerLineY + 40;
   const photoW = 266;
   const photoH = 202;
 
@@ -694,6 +687,9 @@ function drawBackCard(
 export async function renderSmartRcStoryPng(
   vm: SmartRcViewModel,
 ): Promise<Blob> {
+  if (typeof document !== "undefined" && document.fonts?.ready) {
+    await document.fonts.ready;
+  }
   const canvas = document.createElement("canvas");
   canvas.width = STORY_WIDTH;
   canvas.height = STORY_HEIGHT;
@@ -746,7 +742,17 @@ export async function renderSmartRcStoryPng(
   const frontY = 330;
   const backY = frontY + CARD_HEIGHT + 74;
 
-  drawFrontCard(ctx, vm, CARD_X, frontY, CARD_WIDTH, CARD_HEIGHT, photoImg);
+  const condensedFont = resolveCondensedFont();
+  drawFrontCard(
+    ctx,
+    vm,
+    CARD_X,
+    frontY,
+    CARD_WIDTH,
+    CARD_HEIGHT,
+    photoImg,
+    condensedFont,
+  );
   drawBackCard(ctx, vm, CARD_X, backY, CARD_WIDTH, CARD_HEIGHT);
 
   const footerY = STORY_HEIGHT - 138;
