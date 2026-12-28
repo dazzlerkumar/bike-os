@@ -305,6 +305,9 @@ export function validateSmartRcInput(input: SmartRcFormInput): string[] {
   if (!Number.isFinite(input.totalSpendInr) || input.totalSpendInr < 0) {
     errors.push("Total spend cannot be negative.");
   }
+  if (!input.photoDataUrl) {
+    errors.push("Add your photo with your bike.");
+  }
   return errors;
 }
 

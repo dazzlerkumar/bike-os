@@ -124,9 +124,20 @@ test("roast index helpers wrap cleanly and avoid excluded index", () => {
   }
 });
 
-test("validateSmartRcInput enforces owner, maker, model, distance, and spend", () => {
+test("validateSmartRcInput enforces owner, maker, model, distance, spend, and photo", () => {
   const emptyErrors = validateSmartRcInput(DEFAULT_SMART_RC_INPUT);
-  assert.equal(emptyErrors.length, 3);
+  assert.equal(emptyErrors.length, 4);
+
+  const missingPhoto = validateSmartRcInput({
+    ...DEFAULT_SMART_RC_INPUT,
+    ownerName: "Aarav",
+    make: "Royal Enfield",
+    model: "Hunter 350",
+    distanceKm: 1200,
+    totalSpendInr: 5000,
+    photoDataUrl: null,
+  });
+  assert.deepEqual(missingPhoto, ["Add your photo with your bike."]);
 
   const valid = validateSmartRcInput({
     ...DEFAULT_SMART_RC_INPUT,
@@ -135,6 +146,7 @@ test("validateSmartRcInput enforces owner, maker, model, distance, and spend", (
     model: "Hunter 350",
     distanceKm: 1200,
     totalSpendInr: 5000,
+    photoDataUrl: "data:image/jpeg;base64,abc",
   });
   assert.deepEqual(valid, []);
 });

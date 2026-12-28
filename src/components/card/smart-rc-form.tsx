@@ -286,7 +286,7 @@ export function SmartRcForm({
         </div>
 
         <div className="sm:col-span-2">
-          <span className={labelClass}>Bike Photo (optional)</span>
+          <span className={labelClass}>Your photo with bike *</span>
           <input
             ref={fileRef}
             type="file"
@@ -309,7 +309,7 @@ export function SmartRcForm({
                   ? "Processing..."
                   : value.photoDataUrl
                     ? "Change photo"
-                    : "Upload bike photo"}
+                    : "Upload photo with bike"}
               </span>
             </Button>
             {value.photoDataUrl ? (
@@ -318,7 +318,7 @@ export function SmartRcForm({
                 variant="outline"
                 size="icon-lg"
                 onClick={() => update("photoDataUrl", null)}
-                aria-label="Remove bike photo"
+                aria-label="Remove photo"
                 className="h-11 w-11"
               >
                 <Trash2 className="size-4 text-destructive" />
@@ -329,7 +329,7 @@ export function SmartRcForm({
             <p className="mt-1 text-xs text-destructive">{photoError}</p>
           ) : (
             <p className="mt-1 text-[11px] text-muted-foreground">
-              Stays inside your browser. Never uploaded.
+              Required. Stays inside your browser, never uploaded.
             </p>
           )}
         </div>

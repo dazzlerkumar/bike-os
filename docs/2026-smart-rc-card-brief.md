@@ -39,7 +39,7 @@ Smart RC / Indian Driving Licence metaphor fits `tripmeter` brand natively (`pol
      - Model (`text`, free entry, no dropdown)
      - 2026 Distance (`number`, `km`, `> 0`)
      - Total 2026 Spend (`number`, `INR`, `>= 0`; helper: fuel + service + mods)
-     - Bike Photo (optional local file picker via `image-compress.ts`; never uploaded)
+     - Your photo with bike (required local file picker via `image-compress.ts`; never uploaded)
    - In-form Roast / Title box: shows random witty title + back-card line with 1-tap `Shuffle` button.
    - Optional / collapsible inputs:
      - Handle (`text`, e.g. `@rider`)
