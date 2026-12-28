@@ -14,13 +14,13 @@ export const metadata: Metadata = {
   description:
     "Create your interactive 2026 motorcycle Rider & Machine card and export a 9:16 PNG for Instagram Story and WhatsApp Status. Free, local-only, no login.",
   alternates: {
-    canonical: "/card/2026",
+    canonical: "https://tripmeter-five.vercel.app/card/2026",
   },
   openGraph: {
     title: "2026 Smart RC Rider Card | tripmeter",
     description:
       "Flip your 2026 bike recap card, get a bike-tailored roast, and share a crisp 9:16 story on Instagram and WhatsApp.",
-    url: "/card/2026",
+    url: "https://tripmeter-five.vercel.app/card/2026",
     siteName: "tripmeter",
     locale: "en_IN",
     type: "website",

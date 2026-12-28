@@ -153,6 +153,7 @@ test("buildShareCaption formats clean share text", () => {
   assert.match(caption, /2026 Rider & Machine Card — KTM 390 Duke/);
   assert.match(caption, /4,200 km/);
   assert.match(caption, /@aarav/);
+  assert.match(caption, /https:\/\/tripmeter-five\.vercel\.app\/card\/2026/);
 });
 
 test("buildSmartRcViewModel derives 6 riding-group badges from inputs", () => {

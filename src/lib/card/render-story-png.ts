@@ -1,5 +1,6 @@
 import {
   formatNumberIn,
+  SMART_RC_SITE_HOST,
   type SmartRcBadgeIcon,
   type SmartRcBadgeTone,
   type SmartRcViewModel,
@@ -686,12 +687,12 @@ function drawBackCard(
   ctx.textBaseline = "middle";
   ctx.fillStyle = "#263847";
   ctx.font = `italic 500 18px ${SANS_STACK}`;
-  ctx.fillText(fitText(ctx, vm.footerFact, w - pad * 2 - 190), innerX, footY);
+  ctx.fillText(fitText(ctx, vm.footerFact, w - pad * 2 - 290), innerX, footY);
 
   ctx.textAlign = "right";
   ctx.fillStyle = "#1b3f5e";
-  ctx.font = `700 18px ${MONO_STACK}`;
-  ctx.fillText("tripmeter.app", innerRight, footY);
+  ctx.font = `700 17px ${MONO_STACK}`;
+  ctx.fillText(SMART_RC_SITE_HOST, innerRight, footY);
 }
 
 export async function renderSmartRcStoryPng(
@@ -773,7 +774,11 @@ export async function renderSmartRcStoryPng(
   ctx.fillText(vm.handle || vm.displayCityCode, CARD_X + 8, footerY);
 
   ctx.textAlign = "right";
-  ctx.fillText("GET YOURS · /CARD/2026", STORY_WIDTH - CARD_X - 8, footerY);
+  ctx.fillText(
+    `${SMART_RC_SITE_HOST}/card/2026`,
+    STORY_WIDTH - CARD_X - 8,
+    footerY,
+  );
 
   return new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((blob) => {

@@ -25,6 +25,7 @@ import {
   pickRandomRoastIndex,
   SAMPLE_SMART_RC_INPUT,
   saveSmartRcDraft,
+  SMART_RC_SITE_HOST,
   SMART_RC_YEAR,
   type SmartRcFormInput,
   validateSmartRcInput,
@@ -380,7 +381,7 @@ export function SmartRcClient() {
                   <span className="truncate">
                     {userVm.handle || userVm.displayCityCode}
                   </span>
-                  <span>GET YOURS · /CARD/2026</span>
+                  <span>{SMART_RC_SITE_HOST}/card/2026</span>
                 </div>
               </div>
             )}

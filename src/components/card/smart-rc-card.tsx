@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import {
   formatNumberIn,
+  SMART_RC_SITE_HOST,
   type SmartRcBadge,
   type SmartRcBadgeTone,
   type SmartRcViewModel,
@@ -332,7 +333,7 @@ export function SmartRcCardBack({
             {vm.footerFact}
           </span>
           <span className="shrink-0 font-mono font-bold text-[#1b3f5e]">
-            tripmeter.app
+            {SMART_RC_SITE_HOST}
           </span>
         </div>
       </div>

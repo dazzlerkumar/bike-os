@@ -1,4 +1,7 @@
 export const SMART_RC_YEAR = 2026;
+export const SMART_RC_SITE_URL = "https://tripmeter-five.vercel.app";
+export const SMART_RC_SITE_HOST = "tripmeter-five.vercel.app";
+export const SMART_RC_CARD_URL = `${SMART_RC_SITE_URL}/card/2026`;
 export const SMART_RC_DRAFT_KEY = "tripmeter_smart_rc_2026_v2";
 export const SMART_RC_MAX_NAME_LENGTH = 28;
 export const SMART_RC_MAX_MAKE_LENGTH = 24;
@@ -646,7 +649,7 @@ export function buildShareCaption(vm: SmartRcViewModel): string {
     `My ${vm.year} Rider & Machine Card — ${vm.make} ${vm.model}`,
     `${formatNumberIn(vm.distanceKm)} km · ${formatInr(vm.totalSpendInr)} · ₹${vm.costPerKmInr.toFixed(1)}/km`,
     `Endorsed: ${vm.archetypeTitle}${handlePart}`,
-    `Made with tripmeter`,
+    `Create yours: ${SMART_RC_CARD_URL}`,
   ].join("\n");
 }
 
