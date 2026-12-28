@@ -1,6 +1,7 @@
 import {
-  formatInr,
   formatNumberIn,
+  type SmartRcBadgeIcon,
+  type SmartRcBadgeTone,
   type SmartRcViewModel,
 } from "./smart-rc.ts";
 
@@ -447,6 +448,149 @@ function drawFrontCard(
   );
 }
 
+const CANVAS_BADGE_TONES: Record<
+  SmartRcBadgeTone,
+  { ring: string; fill: string; inner: string; icon: string; label: string }
+> = {
+  navy: {
+    ring: "rgba(27, 63, 94, 0.36)",
+    fill: "rgba(27, 63, 94, 0.07)",
+    inner: "rgba(27, 63, 94, 0.24)",
+    icon: "#1b3f5e",
+    label: "#1b3f5e",
+  },
+  green: {
+    ring: "rgba(22, 101, 52, 0.36)",
+    fill: "rgba(22, 101, 52, 0.08)",
+    inner: "rgba(22, 101, 52, 0.24)",
+    icon: "#166534",
+    label: "#14532d",
+  },
+  amber: {
+    ring: "rgba(154, 91, 8, 0.36)",
+    fill: "rgba(180, 83, 9, 0.08)",
+    inner: "rgba(154, 91, 8, 0.24)",
+    icon: "#9a5b08",
+    label: "#78350f",
+  },
+  red: {
+    ring: "rgba(184, 32, 42, 0.36)",
+    fill: "rgba(209, 36, 47, 0.08)",
+    inner: "rgba(184, 32, 42, 0.24)",
+    icon: "#b8202a",
+    label: "#991b1b",
+  },
+  brass: {
+    ring: "rgba(138, 101, 24, 0.44)",
+    fill: "rgba(201, 162, 78, 0.14)",
+    inner: "rgba(138, 101, 24, 0.3)",
+    icon: "#7a5610",
+    label: "#6b490c",
+  },
+  slate: {
+    ring: "rgba(53, 91, 125, 0.36)",
+    fill: "rgba(53, 91, 125, 0.08)",
+    inner: "rgba(53, 91, 125, 0.22)",
+    icon: "#355b7d",
+    label: "#26425c",
+  },
+};
+
+function drawBadgeGlyph(
+  ctx: CanvasRenderingContext2D,
+  icon: SmartRcBadgeIcon,
+  cx: number,
+  cy: number,
+  color: string,
+) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 3.2;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  switch (icon) {
+    case "route": {
+      ctx.beginPath();
+      ctx.arc(cx - 10, cy + 10, 4, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx + 10, cy - 10, 4, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(cx - 6, cy + 10);
+      ctx.bezierCurveTo(cx + 6, cy + 10, cx - 6, cy - 10, cx + 6, cy - 10);
+      ctx.stroke();
+      break;
+    }
+    case "shield": {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 14);
+      ctx.lineTo(cx + 12, cy - 9);
+      ctx.lineTo(cx + 10, cy + 4);
+      ctx.quadraticCurveTo(cx, cy + 15, cx, cy + 15);
+      ctx.quadraticCurveTo(cx, cy + 15, cx - 10, cy + 4);
+      ctx.lineTo(cx - 12, cy - 9);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(cx - 5, cy);
+      ctx.lineTo(cx - 1, cy + 4);
+      ctx.lineTo(cx + 6, cy - 4);
+      ctx.stroke();
+      break;
+    }
+    case "check": {
+      ctx.beginPath();
+      ctx.arc(cx, cy, 13, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(cx - 6, cy);
+      ctx.lineTo(cx - 1, cy + 5);
+      ctx.lineTo(cx + 7, cy - 5);
+      ctx.stroke();
+      break;
+    }
+    case "compass": {
+      ctx.beginPath();
+      ctx.arc(cx, cy, 13, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(cx + 6, cy - 6);
+      ctx.lineTo(cx + 2, cy + 2);
+      ctx.lineTo(cx - 6, cy + 6);
+      ctx.lineTo(cx - 2, cy - 2);
+      ctx.closePath();
+      ctx.stroke();
+      break;
+    }
+    case "fuel": {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 14);
+      ctx.quadraticCurveTo(cx + 12, cy - 1, cx + 10, cy + 6);
+      ctx.arc(cx, cy + 5, 10, 0.1, Math.PI - 0.1);
+      ctx.quadraticCurveTo(cx - 12, cy - 1, cx, cy - 14);
+      ctx.stroke();
+      break;
+    }
+    default: {
+      ctx.beginPath();
+      ctx.arc(cx, cy - 4, 9, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(cx - 5, cy + 4);
+      ctx.lineTo(cx - 7, cy + 15);
+      ctx.lineTo(cx, cy + 11);
+      ctx.lineTo(cx + 7, cy + 15);
+      ctx.lineTo(cx + 5, cy + 4);
+      ctx.stroke();
+      break;
+    }
+  }
+  ctx.restore();
+}
+
 function drawBackCard(
   ctx: CanvasRenderingContext2D,
   vm: SmartRcViewModel,
@@ -461,7 +605,7 @@ function drawBackCard(
   roundRectPath(ctx, x, y, w, h, CARD_RADIUS);
   ctx.clip();
   ctx.fillStyle = "#141b24";
-  ctx.fillRect(x, y, w, 92);
+  ctx.fillRect(x, y, w, 86);
   ctx.restore();
 
   const pad = 42;
@@ -471,154 +615,82 @@ function drawBackCard(
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   ctx.fillStyle = "rgba(255,255,255,0.94)";
-  ctx.font = `600 22px ${SANS_STACK}`;
+  ctx.font = `600 21px ${SANS_STACK}`;
   ctx.fillText(
-    fitText(ctx, `"${vm.stripeNote}"`, w - pad * 2 - 150),
+    fitText(ctx, `"${vm.stripeNote}"`, w - pad * 2 - 90),
     innerX,
-    y + 46,
+    y + 43,
   );
 
   ctx.textAlign = "right";
   ctx.fillStyle = "#9ec1dc";
-  ctx.font = `700 17px ${MONO_STACK}`;
-  ctx.fillText(`BACK / '${String(vm.year).slice(-2)}`, innerRight, y + 46);
+  ctx.font = `600 17px ${MONO_STACK}`;
+  ctx.fillText(`'${String(vm.year).slice(-2)}`, innerRight, y + 43);
 
-  const statY = y + 126;
-  const statGap = 24;
-  const statW = (w - pad * 2 - statGap * 2) / 3;
-  const statH = 104;
+  const cols = 3;
+  const colW = (w - pad * 2) / cols;
+  const rowCentersY = [y + 184, y + 382];
 
-  const stats = [
-    {
-      label: "TOTAL SPENT",
-      value: formatInr(vm.totalSpendInr),
-      color: "#141b24",
-    },
-    {
-      label: "COST / KM",
-      value: `₹${vm.costPerKmInr.toFixed(2)}`,
-      color: "#d1242f",
-    },
-    {
-      label: vm.mileageEstimated ? "AVG MILEAGE (EST)" : "AVG MILEAGE",
-      value: `${vm.mileageKml.toFixed(1)} KM/L`,
-      color: "#1d4e89",
-    },
-  ];
+  vm.badges.slice(0, 6).forEach((badge, idx) => {
+    const col = idx % cols;
+    const row = Math.floor(idx / cols);
+    const cx = innerX + col * colW + colW / 2;
+    const cy = rowCentersY[row] - 18;
+    const tone = CANVAS_BADGE_TONES[badge.tone];
 
-  stats.forEach((stat, idx) => {
-    const sx = innerX + idx * (statW + statGap);
-    roundRectPath(ctx, sx, statY, statW, statH, 18);
-    ctx.fillStyle = "rgba(255,255,255,0.88)";
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, 52, 0, Math.PI * 2);
+    ctx.fillStyle = tone.fill;
     ctx.fill();
-    ctx.strokeStyle = "rgba(20, 27, 36, 0.1)";
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = tone.ring;
+    ctx.lineWidth = 2.4;
     ctx.stroke();
+
+    ctx.beginPath();
+    ctx.setLineDash([6, 4]);
+    ctx.arc(cx, cy, 40, 0, Math.PI * 2);
+    ctx.strokeStyle = tone.inner;
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(1.28, 1.28);
+    drawBadgeGlyph(ctx, badge.icon, 0, 0, tone.icon);
+    ctx.restore();
 
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
-    ctx.fillStyle = "#64748b";
-    ctx.font = `700 15px ${MONO_STACK}`;
-    ctx.fillText(stat.label, sx + statW / 2, statY + 20);
+    ctx.fillStyle = tone.label;
+    ctx.font = `700 22px ${MONO_STACK}`;
+    ctx.fillText(fitText(ctx, badge.label, colW - 18), cx, cy + 64);
 
-    ctx.fillStyle = stat.color;
-    ctx.font = `900 30px ${SANS_STACK}`;
-    ctx.fillText(
-      fitText(ctx, stat.value, statW - 24),
-      sx + statW / 2,
-      statY + 46,
-    );
+    ctx.fillStyle = "#355b7d";
+    ctx.font = `600 19px ${MONO_STACK}`;
+    ctx.fillText(fitText(ctx, badge.sublabel, colW - 18), cx, cy + 92);
   });
 
-  const tableY = statY + statH + 30;
-  const tableW = w - pad * 2;
-  const headerH = 48;
-  const rowH = 60;
-  const tableH = headerH + rowH * 3;
-
-  ctx.save();
-  roundRectPath(ctx, innerX, tableY, tableW, tableH, 18);
-  ctx.fillStyle = "rgba(255,255,255,0.8)";
-  ctx.fill();
-  ctx.clip();
-
-  ctx.fillStyle = "#e8f1f8";
-  ctx.fillRect(innerX, tableY, tableW, headerH);
-
-  ctx.font = `700 16px ${MONO_STACK}`;
-  ctx.fillStyle = "#1d4e89";
-  ctx.textBaseline = "middle";
-  ctx.textAlign = "left";
-  ctx.fillText("CLASS", innerX + 24, tableY + headerH / 2);
-  ctx.fillText(`ENDORSED FOR (${vm.year})`, innerX + 148, tableY + headerH / 2);
-  ctx.textAlign = "right";
-  ctx.fillText("STATUS", innerRight - 24, tableY + headerH / 2);
-
-  const rows = [
-    {
-      cls: "FUEL",
-      desc: `${formatNumberIn(vm.litresEstimated)} L (${vm.fuelEstimated ? "~" : ""}${formatInr(vm.fuelSpendInr)})`,
-      status: vm.fuelEstimated ? "EST." : "VIP",
-      statusColor: "#166534",
-    },
-    {
-      cls: "WRCH",
-      desc: `Mods & Service (${formatInr(vm.otherSpendInr)})`,
-      status: vm.fuelEstimated ? "EST." : "LOGGED",
-      statusColor: "#1d4e89",
-    },
-    {
-      cls: "CHLN",
-      desc: vm.challanNote,
-      status: vm.challanStatus,
-      statusColor: vm.challanIsClean ? "#166534" : "#b45309",
-    },
-  ];
-
-  rows.forEach((row, idx) => {
-    const ry = tableY + headerH + idx * rowH;
-    ctx.strokeStyle = "rgba(20, 27, 36, 0.08)";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(innerX, ry);
-    ctx.lineTo(innerRight, ry);
-    ctx.stroke();
-
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#141b24";
-    ctx.font = `700 18px ${MONO_STACK}`;
-    ctx.fillText(row.cls, innerX + 24, ry + rowH / 2);
-
-    ctx.fillStyle = "#475569";
-    ctx.font = `500 19px ${SANS_STACK}`;
-    ctx.fillText(
-      fitText(ctx, row.desc, tableW - 310),
-      innerX + 148,
-      ry + rowH / 2,
-    );
-
-    ctx.textAlign = "right";
-    ctx.fillStyle = row.statusColor;
-    ctx.font = `700 18px ${MONO_STACK}`;
-    ctx.fillText(row.status, innerRight - 24, ry + rowH / 2);
-  });
-  ctx.restore();
-
-  roundRectPath(ctx, innerX, tableY, tableW, tableH, 18);
-  ctx.strokeStyle = "rgba(20, 27, 36, 0.14)";
+  const footRuleY = y + h - 72;
+  ctx.strokeStyle = "rgba(27, 63, 94, 0.15)";
   ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(innerX, footRuleY);
+  ctx.lineTo(innerRight, footRuleY);
   ctx.stroke();
 
-  const footY = y + h - 46;
+  const footY = y + h - 38;
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  ctx.fillStyle = "#334155";
-  ctx.font = `italic 500 20px ${SANS_STACK}`;
+  ctx.fillStyle = "#263847";
+  ctx.font = `italic 500 18px ${SANS_STACK}`;
   ctx.fillText(fitText(ctx, vm.footerFact, w - pad * 2 - 190), innerX, footY);
 
   ctx.textAlign = "right";
-  ctx.fillStyle = "#141b24";
-  ctx.font = `700 19px ${MONO_STACK}`;
+  ctx.fillStyle = "#1b3f5e";
+  ctx.font = `700 18px ${MONO_STACK}`;
   ctx.fillText("tripmeter.app", innerRight, footY);
 }
 

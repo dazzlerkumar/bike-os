@@ -1,9 +1,18 @@
 "use client";
 
-import { Bike } from "lucide-react";
 import {
-  formatInr,
+  Award,
+  BadgeCheck,
+  Bike,
+  Compass,
+  Fuel,
+  Route,
+  ShieldCheck,
+} from "lucide-react";
+import {
   formatNumberIn,
+  type SmartRcBadge,
+  type SmartRcBadgeTone,
   type SmartRcViewModel,
 } from "@/lib/card/smart-rc";
 import { cn } from "@/lib/utils";
@@ -187,6 +196,69 @@ export function SmartRcCardFront({
   );
 }
 
+const BADGE_TONE_CLASSES: Record<
+  SmartRcBadgeTone,
+  { ring: string; inner: string; icon: string; label: string }
+> = {
+  navy: {
+    ring: "border-[#1b3f5e]/35 bg-[#1b3f5e]/6",
+    inner: "border-[#1b3f5e]/22",
+    icon: "text-[#1b3f5e]",
+    label: "text-[#1b3f5e]",
+  },
+  green: {
+    ring: "border-[#166534]/35 bg-[#166534]/7",
+    inner: "border-[#166534]/22",
+    icon: "text-[#166534]",
+    label: "text-[#14532d]",
+  },
+  amber: {
+    ring: "border-[#9a5b08]/35 bg-[#b45309]/7",
+    inner: "border-[#9a5b08]/22",
+    icon: "text-[#9a5b08]",
+    label: "text-[#78350f]",
+  },
+  red: {
+    ring: "border-[#b8202a]/35 bg-[#d1242f]/7",
+    inner: "border-[#b8202a]/22",
+    icon: "text-[#b8202a]",
+    label: "text-[#991b1b]",
+  },
+  brass: {
+    ring: "border-[#8a6518]/40 bg-[#c9a24e]/12",
+    inner: "border-[#8a6518]/28",
+    icon: "text-[#7a5610]",
+    label: "text-[#6b490c]",
+  },
+  slate: {
+    ring: "border-[#355b7d]/35 bg-[#355b7d]/7",
+    inner: "border-[#355b7d]/20",
+    icon: "text-[#355b7d]",
+    label: "text-[#26425c]",
+  },
+};
+
+function BadgeIcon({ badge }: { badge: SmartRcBadge }) {
+  const iconClass = cn(
+    "size-4.5 stroke-[2] sm:size-5",
+    BADGE_TONE_CLASSES[badge.tone].icon,
+  );
+  switch (badge.icon) {
+    case "route":
+      return <Route className={iconClass} />;
+    case "shield":
+      return <ShieldCheck className={iconClass} />;
+    case "check":
+      return <BadgeCheck className={iconClass} />;
+    case "compass":
+      return <Compass className={iconClass} />;
+    case "fuel":
+      return <Fuel className={iconClass} />;
+    default:
+      return <Award className={iconClass} />;
+  }
+}
+
 export function SmartRcCardBack({
   vm,
   className,
@@ -206,90 +278,60 @@ export function SmartRcCardBack({
         aria-hidden="true"
       />
 
-      <div className="relative z-10 flex items-center justify-between gap-3 bg-[#141b24] px-3.5 py-2 text-white sm:px-4 sm:py-2.5">
+      <div className="relative z-10 flex items-center justify-between gap-3 bg-[#141b24] px-3.5 py-2 text-white sm:px-5 sm:py-2.5">
         <div className="truncate text-[9px] font-medium leading-tight text-white/92 sm:text-[10px]">
           &ldquo;{vm.stripeNote}&rdquo;
         </div>
-        <span className="shrink-0 font-mono text-[7.5px] tracking-widest text-[#9ec1dc] sm:text-[8px]">
-          BACK / &apos;{String(vm.year).slice(-2)}
+        <span className="shrink-0 font-mono text-[7px] font-semibold tracking-[0.18em] text-[#9ec1dc] uppercase sm:text-[8px]">
+          &apos;{String(vm.year).slice(-2)}
         </span>
       </div>
 
-      <div className="relative z-10 flex flex-1 flex-col justify-between gap-2 px-3.5 py-2 sm:px-5 sm:py-2.5">
-        <div className="grid grid-cols-3 gap-1.5 text-center sm:gap-2">
-          <div className="rounded-lg border border-[#141b24]/10 bg-white/85 px-1 py-1 sm:py-1.5">
-            <div className="font-mono text-[6.5px] tracking-[0.1em] text-[#64748b] sm:text-[7.5px]">
-              TOTAL SPENT
-            </div>
-            <div className="mt-0.5 truncate text-[12px] font-black text-[#141b24] tabular-nums sm:text-[14px]">
-              {formatInr(vm.totalSpendInr)}
-            </div>
-          </div>
-          <div className="rounded-lg border border-[#141b24]/10 bg-white/85 px-1 py-1 sm:py-1.5">
-            <div className="font-mono text-[6.5px] tracking-[0.1em] text-[#64748b] sm:text-[7.5px]">
-              COST / KM
-            </div>
-            <div className="mt-0.5 truncate text-[12px] font-black text-[#d1242f] tabular-nums sm:text-[14px]">
-              ₹{vm.costPerKmInr.toFixed(2)}
-            </div>
-          </div>
-          <div className="rounded-lg border border-[#141b24]/10 bg-white/85 px-1 py-1 sm:py-1.5">
-            <div className="font-mono text-[6.5px] tracking-[0.1em] text-[#64748b] sm:text-[7.5px]">
-              {vm.mileageEstimated ? "AVG (EST)" : "AVG MILEAGE"}
-            </div>
-            <div className="mt-0.5 truncate text-[12px] font-black text-[#1d4e89] tabular-nums sm:text-[14px]">
-              {vm.mileageKml.toFixed(1)} KM/L
-            </div>
-          </div>
+      <div className="relative z-10 flex flex-1 flex-col justify-between px-3.5 pt-2.5 pb-2 sm:px-5 sm:pt-3 sm:pb-2.5">
+        <div className="my-auto grid grid-cols-3 gap-x-2 gap-y-3 sm:gap-x-3 sm:gap-y-4">
+          {vm.badges.map((badge) => {
+            const tone = BADGE_TONE_CLASSES[badge.tone];
+            return (
+              <div
+                key={badge.id}
+                className="flex min-w-0 flex-col items-center text-center"
+              >
+                <div
+                  className={cn(
+                    "flex size-10 items-center justify-center rounded-full border sm:size-12",
+                    tone.ring,
+                  )}
+                >
+                  <div
+                    className={cn(
+                      "flex size-8 items-center justify-center rounded-full border border-dashed sm:size-9.5",
+                      tone.inner,
+                    )}
+                  >
+                    <BadgeIcon badge={badge} />
+                  </div>
+                </div>
+                <span
+                  className={cn(
+                    "mt-1.5 max-w-full truncate font-mono text-[8.5px] font-bold uppercase leading-none tracking-[0.05em] sm:text-[10.5px]",
+                    tone.label,
+                  )}
+                >
+                  {badge.label}
+                </span>
+                <span className="mt-1 max-w-full truncate font-mono text-[7.5px] font-semibold leading-none tracking-[0.04em] text-[#355b7d] tabular-nums sm:text-[9px]">
+                  {badge.sublabel}
+                </span>
+              </div>
+            );
+          })}
         </div>
 
-        <div className="overflow-hidden rounded-lg border border-[#141b24]/14 bg-white/75 font-mono text-[8px] sm:text-[9px]">
-          <div className="grid grid-cols-4 border-b border-[#141b24]/12 bg-[#e8f1f8] px-2 py-1 font-bold text-[#1d4e89]">
-            <span>CLASS</span>
-            <span className="col-span-2">ENDORSED ({vm.year})</span>
-            <span className="text-right">STATUS</span>
-          </div>
-          <div className="grid grid-cols-4 items-center border-b border-[#141b24]/8 px-2 py-1">
-            <span className="font-bold text-[#141b24]">FUEL</span>
-            <span className="col-span-2 truncate text-[#475569] tabular-nums">
-              {formatNumberIn(vm.litresEstimated)} L (
-              {vm.fuelEstimated ? "~" : ""}
-              {formatInr(vm.fuelSpendInr)})
-            </span>
-            <span className="text-right font-bold text-[#166534]">
-              {vm.fuelEstimated ? "EST." : "VIP"}
-            </span>
-          </div>
-          <div className="grid grid-cols-4 items-center border-b border-[#141b24]/8 px-2 py-1">
-            <span className="font-bold text-[#141b24]">WRCH</span>
-            <span className="col-span-2 truncate text-[#475569] tabular-nums">
-              Mods &amp; Service ({formatInr(vm.otherSpendInr)})
-            </span>
-            <span className="text-right font-bold text-[#1d4e89]">
-              {vm.fuelEstimated ? "EST." : "LOGGED"}
-            </span>
-          </div>
-          <div className="grid grid-cols-4 items-center px-2 py-1">
-            <span className="font-bold text-[#141b24]">CHLN</span>
-            <span className="col-span-2 truncate text-[#475569]">
-              {vm.challanNote}
-            </span>
-            <span
-              className={cn(
-                "text-right font-bold",
-                vm.challanIsClean ? "text-[#166534]" : "text-[#b45309]",
-              )}
-            >
-              {vm.challanStatus}
-            </span>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between gap-2 text-[8.5px] text-[#52606d]">
-          <span className="truncate italic text-[#334155] sm:text-[9.5px]">
+        <div className="flex items-center justify-between gap-2 border-t border-[#1b3f5e]/15 pt-1.5 text-[7.5px] text-[#355b7d] sm:pt-2 sm:text-[8.5px]">
+          <span className="truncate italic text-[#263847]">
             {vm.footerFact}
           </span>
-          <span className="shrink-0 font-mono font-bold text-[#141b24]">
+          <span className="shrink-0 font-mono font-bold text-[#1b3f5e]">
             tripmeter.app
           </span>
         </div>

@@ -154,3 +154,26 @@ test("buildShareCaption formats clean share text", () => {
   assert.match(caption, /4,200 km/);
   assert.match(caption, /@aarav/);
 });
+
+test("buildSmartRcViewModel derives 6 riding-group badges from inputs", () => {
+  const vm = buildSmartRcViewModel({
+    ...DEFAULT_SMART_RC_INPUT,
+    ownerName: "Aarav",
+    make: "Royal Enfield",
+    model: "Himalayan 450",
+    cityCode: "UP32",
+    ridingSinceYear: 2016,
+    distanceKm: 12000,
+    totalSpendInr: 82000,
+    challansCount: 0,
+    accidentsCount: 0,
+  });
+  assert.equal(vm.badges.length, 6);
+  assert.equal(vm.badges[0].label, "10K CLUB");
+  assert.equal(vm.badges[1].label, "SAFE RIDER");
+  assert.equal(vm.badges[2].label, "CLEAN SHEET");
+  assert.equal(vm.badges[3].label, "ROAD VETERAN");
+  assert.equal(vm.badges[4].label, "FULL SEND");
+  assert.equal(vm.badges[5].label, "TRAIL READY");
+  assert.equal(vm.badges[5].sublabel, "ADV · UP32");
+});

@@ -57,6 +57,30 @@ export interface SmartRcRoast {
   footerFact: string;
 }
 
+export type SmartRcBadgeTone =
+  | "navy"
+  | "green"
+  | "amber"
+  | "red"
+  | "brass"
+  | "slate";
+
+export type SmartRcBadgeIcon =
+  | "route"
+  | "shield"
+  | "check"
+  | "compass"
+  | "fuel"
+  | "crest";
+
+export interface SmartRcBadge {
+  id: string;
+  label: string;
+  sublabel: string;
+  tone: SmartRcBadgeTone;
+  icon: SmartRcBadgeIcon;
+}
+
 export interface SmartRcViewModel {
   year: number;
   ownerName: string;
@@ -87,6 +111,7 @@ export interface SmartRcViewModel {
   challanNote: string;
   challanStatus: string;
   challanIsClean: boolean;
+  badges: SmartRcBadge[];
 }
 
 export const SMART_RC_ROASTS: SmartRcRoast[] = [
@@ -280,6 +305,215 @@ export function validateSmartRcInput(input: SmartRcFormInput): string[] {
   return errors;
 }
 
+const CLASS_BADGE_MAP: Record<string, string> = {
+  ADV: "TRAIL READY",
+  CLS: "THUMP CLUB",
+  STR: "URBAN PACK",
+  SPT: "APEX CREW",
+  TRG: "HIGHWAY RUN",
+  OFF: "DIRT SQUAD",
+  SCT: "CITY GLIDER",
+  EV: "SILENT TORQ",
+  MCW: "OPEN ROAD",
+};
+
+function formatCompactInr(amount: number): string {
+  if (amount >= 100_000) return `₹${(amount / 100_000).toFixed(1)}L`;
+  if (amount >= 1_000) return `₹${Math.round(amount / 1_000)}K`;
+  return `₹${Math.round(amount)}`;
+}
+
+export function computeSmartRcBadges(params: {
+  year: number;
+  distanceKm: number;
+  accidentsCount: number;
+  challansCount: number;
+  ridingSinceYear: number;
+  totalSpendInr: number;
+  costPerKmInr: number;
+  bikeCode: string;
+  displayCityCode: string;
+}): SmartRcBadge[] {
+  const {
+    year,
+    distanceKm,
+    accidentsCount,
+    challansCount,
+    ridingSinceYear,
+    totalSpendInr,
+    costPerKmInr,
+    bikeCode,
+    displayCityCode,
+  } = params;
+
+  const distanceBadge: SmartRcBadge =
+    distanceKm >= 15_000
+      ? {
+          id: "distance",
+          label: "15K IRON",
+          sublabel: `${formatNumberIn(distanceKm)} KM`,
+          tone: "brass",
+          icon: "route",
+        }
+      : distanceKm >= 10_000
+        ? {
+            id: "distance",
+            label: "10K CLUB",
+            sublabel: `${formatNumberIn(distanceKm)} KM`,
+            tone: "brass",
+            icon: "route",
+          }
+        : distanceKm >= 5_000
+          ? {
+              id: "distance",
+              label: "5K NOMAD",
+              sublabel: `${formatNumberIn(distanceKm)} KM`,
+              tone: "navy",
+              icon: "route",
+            }
+          : distanceKm >= 1_000
+            ? {
+                id: "distance",
+                label: "1K ROLLER",
+                sublabel: `${formatNumberIn(distanceKm)} KM`,
+                tone: "navy",
+                icon: "route",
+              }
+            : {
+                id: "distance",
+                label: "FRESH ODO",
+                sublabel: `${formatNumberIn(distanceKm)} KM`,
+                tone: "slate",
+                icon: "route",
+              };
+
+  const safetyBadge: SmartRcBadge =
+    accidentsCount === 0
+      ? {
+          id: "safety",
+          label: "SAFE RIDER",
+          sublabel: "0 ACCIDENTS",
+          tone: "green",
+          icon: "shield",
+        }
+      : {
+          id: "safety",
+          label: "STILL RIDING",
+          sublabel: `${accidentsCount} ACCIDENT${accidentsCount === 1 ? "" : "S"}`,
+          tone: "amber",
+          icon: "shield",
+        };
+
+  const challanBadge: SmartRcBadge =
+    challansCount === 0
+      ? {
+          id: "challan",
+          label: "CLEAN SHEET",
+          sublabel: "0 CHALLANS",
+          tone: "green",
+          icon: "check",
+        }
+      : challansCount <= 2
+        ? {
+            id: "challan",
+            label: "CAMERA SHY",
+            sublabel: `${challansCount} CHALLAN${challansCount === 1 ? "" : "S"}`,
+            tone: "amber",
+            icon: "check",
+          }
+        : {
+            id: "challan",
+            label: "TOP SPONSOR",
+            sublabel: `${challansCount} CHALLANS`,
+            tone: "red",
+            icon: "check",
+          };
+
+  const yearsRiding = Math.max(0, year - ridingSinceYear);
+  const tenureBadge: SmartRcBadge =
+    yearsRiding >= 8
+      ? {
+          id: "tenure",
+          label: "ROAD VETERAN",
+          sublabel: `EST. ${ridingSinceYear}`,
+          tone: "brass",
+          icon: "compass",
+        }
+      : yearsRiding >= 4
+        ? {
+            id: "tenure",
+            label: "SEASONED",
+            sublabel: `EST. ${ridingSinceYear}`,
+            tone: "navy",
+            icon: "compass",
+          }
+        : yearsRiding >= 2
+          ? {
+              id: "tenure",
+              label: "DAILY RIDER",
+              sublabel: `EST. ${ridingSinceYear}`,
+              tone: "navy",
+              icon: "compass",
+            }
+          : {
+              id: "tenure",
+              label: "ROOKIE '26",
+              sublabel: `EST. ${ridingSinceYear}`,
+              tone: "slate",
+              icon: "compass",
+            };
+
+  const spendBadge: SmartRcBadge =
+    totalSpendInr >= 75_000
+      ? {
+          id: "spend",
+          label: "FULL SEND",
+          sublabel: `${formatCompactInr(totalSpendInr)} SPENT`,
+          tone: "red",
+          icon: "fuel",
+        }
+      : totalSpendInr >= 25_000
+        ? {
+            id: "spend",
+            label: "BUNK VIP",
+            sublabel: `${formatCompactInr(totalSpendInr)} SPENT`,
+            tone: "navy",
+            icon: "fuel",
+          }
+        : totalSpendInr > 0
+          ? {
+              id: "spend",
+              label: "SMART RUN",
+              sublabel: `₹${costPerKmInr.toFixed(1)}/KM`,
+              tone: "green",
+              icon: "fuel",
+            }
+          : {
+              id: "spend",
+              label: "AIR POWERED",
+              sublabel: "₹0 LOGGED",
+              tone: "slate",
+              icon: "fuel",
+            };
+
+  const classBadge: SmartRcBadge = {
+    id: "class",
+    label: CLASS_BADGE_MAP[bikeCode] ?? "OPEN ROAD",
+    sublabel: `${bikeCode} · ${displayCityCode}`,
+    tone: "slate",
+    icon: "crest",
+  };
+
+  return [
+    distanceBadge,
+    safetyBadge,
+    challanBadge,
+    tenureBadge,
+    spendBadge,
+    classBadge,
+  ];
+}
+
 export function buildSmartRcViewModel(
   raw: SmartRcFormInput,
   options?: { isSample?: boolean },
@@ -351,6 +585,19 @@ export function buildSmartRcViewModel(
     ? `${resolvedClassOption.name} (${resolvedClassOption.code})`
     : bikeCode;
 
+  const displayCityCode = normalizeCityCode(raw.cityCode);
+  const badges = computeSmartRcBadges({
+    year: SMART_RC_YEAR,
+    distanceKm,
+    accidentsCount,
+    challansCount,
+    ridingSinceYear,
+    totalSpendInr,
+    costPerKmInr,
+    bikeCode,
+    displayCityCode,
+  });
+
   return {
     year: SMART_RC_YEAR,
     ownerName,
@@ -366,7 +613,7 @@ export function buildSmartRcViewModel(
     costPerKmInr,
     challansCount,
     accidentsCount,
-    displayCityCode: normalizeCityCode(raw.cityCode),
+    displayCityCode,
     photoDataUrl: raw.photoDataUrl,
     badgeText: options?.isSample ? "SAMPLE CARD" : "SELF-DECLARED",
     archetypeTitle: roast.title,
@@ -381,6 +628,7 @@ export function buildSmartRcViewModel(
     challanNote,
     challanStatus: challanIsClean ? "CLEAN" : `${challansCount} PAID`,
     challanIsClean,
+    badges,
   };
 }
 
