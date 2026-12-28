@@ -14,6 +14,7 @@ export interface SmartRcFormInput {
   handle: string;
   make: string;
   model: string;
+  bikeClass: string;
   ridingSinceYear: number;
   distanceKm: number;
   totalSpendInr: number;
@@ -27,6 +28,23 @@ export interface SmartRcFormInput {
   roastIndex: number;
   photoDataUrl: string | null;
 }
+
+export interface SmartRcBikeClassOption {
+  code: string;
+  label: string;
+}
+
+export const SMART_RC_BIKE_CLASSES: SmartRcBikeClassOption[] = [
+  { code: "ADV", label: "ADV — Adventure" },
+  { code: "CLS", label: "CLS — Cruiser / Classic" },
+  { code: "STR", label: "STR — Street / Naked" },
+  { code: "SPT", label: "SPT — Sport" },
+  { code: "TRG", label: "TRG — Tourer" },
+  { code: "OFF", label: "OFF — Dual-Sport / Dirt" },
+  { code: "SCT", label: "SCT — Scooter" },
+  { code: "EV", label: "EV — Electric" },
+  { code: "MCW", label: "MCW — Standard / Commuter" },
+];
 
 export interface SmartRcRoast {
   title: string;
@@ -128,6 +146,7 @@ export const SAMPLE_SMART_RC_INPUT: SmartRcFormInput = {
   handle: "@ridewithaarav",
   make: "Royal Enfield",
   model: "Himalayan 450",
+  bikeClass: "ADV",
   ridingSinceYear: 2019,
   distanceKm: 8420,
   totalSpendInr: 46500,
@@ -147,6 +166,7 @@ export const DEFAULT_SMART_RC_INPUT: SmartRcFormInput = {
   handle: "",
   make: "",
   model: "",
+  bikeClass: "",
   ridingSinceYear: 2022,
   distanceKm: 4200,
   totalSpendInr: 24500,
@@ -330,6 +350,12 @@ export function buildSmartRcViewModel(
     ? "Zero challans. Riding in stealth mode."
     : `${challansCount} challan${challansCount === 1 ? "" : "s"} — traffic police thank you.`;
 
+  const selectedClass = raw.bikeClass.trim().toUpperCase();
+  const isValidClass = SMART_RC_BIKE_CLASSES.some(
+    (option) => option.code === selectedClass,
+  );
+  const bikeCode = isValidClass ? selectedClass : inferBikeCode(make, model);
+
   return {
     year: SMART_RC_YEAR,
     ownerName,
@@ -337,7 +363,7 @@ export function buildSmartRcViewModel(
     make,
     model,
     bikeLabel: model,
-    bikeCode: inferBikeCode(make, model),
+    bikeCode,
     ridingSinceYear,
     distanceKm,
     totalSpendInr,

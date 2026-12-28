@@ -14,6 +14,7 @@ import { Switch } from "@/components/ui/switch";
 import {
   pickRandomRoastIndex,
   resolveRoast,
+  SMART_RC_BIKE_CLASSES,
   SMART_RC_MAX_HANDLE_LENGTH,
   SMART_RC_MAX_HIGHLIGHT_LENGTH,
   SMART_RC_MAX_MAKE_LENGTH,
@@ -211,7 +212,7 @@ export function SmartRcForm({
           </p>
         </div>
 
-        <div className="sm:col-span-2">
+        <div>
           <label htmlFor="rc-since" className={labelClass}>
             Riding Since (Year)
           </label>
@@ -231,6 +232,25 @@ export function SmartRcForm({
             }
             className={`${inputClass} font-mono tabular-nums`}
           />
+        </div>
+
+        <div>
+          <label htmlFor="rc-class" className={labelClass}>
+            Motorcycle Class
+          </label>
+          <select
+            id="rc-class"
+            value={value.bikeClass}
+            onChange={(e) => update("bikeClass", e.target.value)}
+            className={inputClass}
+          >
+            <option value="">Auto (from model)</option>
+            {SMART_RC_BIKE_CLASSES.map((item) => (
+              <option key={item.code} value={item.code}>
+                {item.label}
+              </option>
+            ))}
+          </select>
         </div>
 
         <div className="sm:col-span-2">

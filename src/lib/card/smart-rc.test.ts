@@ -70,6 +70,15 @@ test("buildSmartRcViewModel computes cost per km and handles zero distance", () 
   );
   assert.equal(sampleVm.badgeText, "SAMPLE CARD");
 
+  const overrideClassVm = buildSmartRcViewModel({
+    ...DEFAULT_SMART_RC_INPUT,
+    ownerName: "Aarav",
+    make: "Royal Enfield",
+    model: "Himalayan 450",
+    bikeClass: "TRG",
+  });
+  assert.equal(overrideClassVm.bikeCode, "TRG");
+
   const zeroKm = buildSmartRcViewModel({
     ...DEFAULT_SMART_RC_INPUT,
     distanceKm: 0,
