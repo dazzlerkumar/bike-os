@@ -1,4 +1,4 @@
-const CACHE_VERSION = "tripmeter-v3";
+const CACHE_VERSION = "tripmeter-v4";
 const APP_SHELL_URLS = [
   "/",
   "/garage",

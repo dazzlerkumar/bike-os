@@ -35,7 +35,7 @@ export const metadata: Metadata = {
     ],
     apple: [
       {
-        url: "/tripmeter-primary-1024.png",
+        url: "/apple-touch-icon.png",
         sizes: "180x180",
         type: "image/png",
       },
